@@ -6,7 +6,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
 import * as core from "../../supabase/functions/_shared/core.js";
 import { dealRandomRound } from "../../supabase/functions/_shared/deal.js";
-import { getTop, submit } from "./leaderboard.js";
+import { getTop, submit, renameScore } from "./leaderboard.js";
 
 export function createBackend() {
   return SUPABASE_URL && SUPABASE_ANON_KEY ? remoteBackend() : localBackend();
@@ -17,7 +17,9 @@ function localBackend() {
   const finish = async (v) => {
     if (v.status === "finished" && v.final && !s.submitted) {
       s.submitted = true;
-      s.rank = await submit({ name: s.name, score: v.final.score, ret: v.final.ret, rounds: s.results.length });
+      const { rank, id } = await submit({ name: s.name, score: v.final.score, ret: v.final.ret, rounds: s.results.length });
+      s.rank = rank;
+      s.scoreId = id;
     }
     if (v.final) v.final.rank = s.rank;
     return v;
@@ -33,6 +35,14 @@ function localBackend() {
     async close() { return finish(core.close(s)); },
     async next() { return core.dealRound(s, dealRandomRound); },
     async top(limit = 10) { return getTop(limit); },
+    async rename(name) {
+      const clean = core.cleanName(name);
+      if (s) {
+        core.rename(s, clean);
+        if (s.scoreId) await renameScore(s.scoreId, clean);
+      }
+      return clean;
+    },
   };
 }
 
@@ -67,6 +77,11 @@ function remoteBackend() {
     next: () => call("next"),
     async top(limit = 10) {
       return (await call("top", { limit })).top;
+    },
+    async rename(name) {
+      const clean = core.cleanName(name);
+      if (gameId) return (await call("rename", { name: clean })).name;
+      return clean;
     },
   };
 }

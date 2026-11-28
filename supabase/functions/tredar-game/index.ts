@@ -9,6 +9,7 @@
 //   close  { gameId }
 //   next   { gameId }                                -> sonraki bölüm
 //   resume { gameId }                                -> mevcut durumu tekrar al
+//   rename { gameId, name }                          -> oyuncu adını değiştir
 //   top    { limit }                                 -> lider tablosu
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -32,12 +33,6 @@ class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
-}
-
-function cleanName(raw: unknown): string {
-  // Kontrol karakterlerini at, boşlukları sadeleştir, 20 karakterle sınırla
-  const name = String(raw ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
-  return name || "Anonim";
 }
 
 async function loadGame(id: unknown) {
@@ -72,7 +67,7 @@ async function withRank(id: string, state: any, view: any) {
 async function handle(body: any) {
   switch (body.action) {
     case "start": {
-      const state = core.newGame(cleanName(body.name));
+      const state = core.newGame(core.cleanName(body.name));
       const view = await core.dealRound(state, dealRandomRound);
       const { data, error } = await db.from("games")
         .insert({ name: state.name, status: state.status, state })
@@ -95,6 +90,17 @@ async function handle(body: any) {
       else view = core.current(state);
       if (body.action !== "resume") await saveGame(id, state);
       return { gameId: id, ...(await withRank(id, state, view)) };
+    }
+    case "rename": {
+      const id = body.gameId;
+      const state = await loadGame(id);
+      const name = core.rename(state, body.name);
+      const { error } = await db.from("games").update({ name, state, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) throw error;
+      // Oyun bitmiş ve skor yazılmışsa tablodaki adı da güncelle
+      const { error: e2 } = await db.from("scores").update({ name }).eq("game_id", id);
+      if (e2) throw e2;
+      return { name };
     }
     case "top": {
       const limit = Math.max(1, Math.min(50, Math.floor(+body.limit) || 10));

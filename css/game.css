@@ -4,6 +4,11 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 3px 10px; font-size: 13px; color: var(--muted); }
 .chip b { color: var(--text); }
+.player-chip { cursor: pointer; font: inherit; font-size: 13px; color: var(--muted); }
+.player-chip:hover { border-color: var(--accent); color: var(--text); }
+.modal .link-btn { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 4px 0; cursor: pointer; }
+.modal .row-btns { display: flex; gap: 8px; }
+.modal .row-btns button { flex: 1; padding: 10px; }
 .nav-link { color: var(--muted); text-decoration: none; font-size: 13px; }
 .nav-link:hover { color: var(--text); }
 #equity { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }

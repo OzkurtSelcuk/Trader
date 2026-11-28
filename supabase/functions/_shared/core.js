@@ -13,6 +13,18 @@ export const MAX_STEP = 10; // tek istekte en fazla kaç mum ilerlenebilir
 
 export class GameError extends Error {}
 
+// Oyuncu adını temizle: kontrol karakterlerini at, boşlukları sadeleştir, 20 karakterle sınırla
+export function cleanName(raw) {
+  const name = String(raw ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+  return name || "Anonim";
+}
+
+// Oyun sırasında (veya bittikten sonra) adı değiştir
+export function rename(s, name) {
+  s.name = cleanName(name);
+  return s.name;
+}
+
 export function newGame(name) {
   return {
     v: 1,

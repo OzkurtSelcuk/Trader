@@ -1,6 +1,5 @@
-// Lider tablosu. Şimdilik bu tarayıcıda saklanır.
-// Herkesin ortak tablosu için aynı arayüzle bir sunucu (ör. Supabase) bağlanabilir:
-// getTop() ve submit() fonksiyonlarını sunucuya istek atacak şekilde değiştirmek yeterli.
+// Yerel lider tablosu: sadece bu tarayıcıda saklanır.
+// Çevrimiçi modda tabloyu Supabase sunucusu tutar (bkz. backend.js).
 
 import { load, save } from "../storage.js";
 
@@ -11,12 +10,22 @@ export async function getTop(limit = 10) {
   return load(KEY, []).slice(0, limit);
 }
 
-// Skoru ekler ve tablodaki sırasını döner (1'den başlar)
+// Skoru ekler; tablodaki sırasını (1'den başlar) ve kaydın kimliğini döner
 export async function submit(entry) {
   const scores = load(KEY, []);
-  const record = { ...entry, date: Date.now() };
+  const record = { ...entry, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, date: Date.now() };
   scores.push(record);
   scores.sort((a, b) => b.score - a.score);
   save(KEY, scores.slice(0, MAX));
-  return scores.indexOf(record) + 1;
+  return { rank: scores.indexOf(record) + 1, id: record.id };
+}
+
+// Kaydedilmiş bir skorun adını değiştir
+export async function renameScore(id, name) {
+  const scores = load(KEY, []);
+  const rec = scores.find((s) => s.id === id);
+  if (rec) {
+    rec.name = name;
+    save(KEY, scores);
+  }
 }

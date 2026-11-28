@@ -423,8 +423,50 @@ async function showFinal(v) {
     ${f.best && f.best.pnl > 0 ? `<p>En iyi bölümün: ${esc(f.best.symbol.replace("USDT", ""))} (${usd(f.best.pnl)})</p>` : ""}
     <h3>🏆 Lider tablosu</h3>
     ${await boardHtml(f.rank)}
+    <button class="link-btn" id="renameFinal">✎ Tablodaki adını değiştir (${esc(ui.name)})</button>
     <button class="big" id="again">Tekrar oyna</button>`);
   $("again").onclick = showStart;
+  $("renameFinal").onclick = () => showRename(() => showFinal(v));
+}
+
+// Ad değiştirme penceresi. onDone verilirse kapanınca o ekrana döner, yoksa oyuna döner.
+function showRename(onDone) {
+  stopPlay();
+  showModal(`
+    <h2>Oyuncu adı</h2>
+    <p>Yeni adın bu oyunun skoruna da yazılır.</p>
+    <input id="renameInput" maxlength="20" value="${esc(ui.name)}" />
+    <div class="row-btns">
+      <button id="renameCancel">İptal</button>
+      <button class="big" id="renameSave">Kaydet</button>
+    </div>`);
+  const input = $("renameInput");
+  input.focus();
+  input.select();
+  const done = () => (onDone ? onDone() : hideModal());
+  const saveName = async () => {
+    $("renameSave").disabled = true;
+    try {
+      ui.name = await backend.rename(input.value);
+      save("tredar.game.name", ui.name);
+      renderPlayer();
+      toast("Ad güncellendi", ui.name, "up");
+      done();
+    } catch (err) {
+      $("renameSave").disabled = false;
+      toast("Olmadı", err.message, "down");
+    }
+  };
+  $("renameSave").onclick = saveName;
+  $("renameCancel").onclick = done;
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") saveName();
+    if (e.key === "Escape") done();
+  };
+}
+
+function renderPlayer() {
+  $("playerName").textContent = ui.name || "Anonim";
 }
 
 async function boardHtml(highlightRank = 0) {
@@ -473,6 +515,7 @@ async function showStart() {
   const go = () => {
     ui.name = $("nick").value.trim().slice(0, 20) || "Anonim";
     save("tredar.game.name", ui.name);
+    renderPlayer();
     startGame();
   };
   $("start").onclick = go;
@@ -482,6 +525,7 @@ async function showStart() {
 }
 
 // ---------------- Olaylar ----------------
+$("playerBtn").onclick = () => showRename();
 $("next").onclick = stepOnce;
 $("skip10").onclick = () => act(() => backend.step(10));
 $("play").onclick = () => (ui.playing ? stopPlay() : startPlay());
@@ -510,4 +554,5 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+renderPlayer();
 showStart();
