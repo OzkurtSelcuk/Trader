@@ -1,0 +1,6 @@
+# Supabase CLI ayarları (sadece oyun sunucusu için)
+project_id = "tredar"
+
+[functions.tredar-game]
+# Oyun herkese açık; giriş (JWT) gerekmez. Güvenlik, kuralların sunucuda çalışmasından gelir.
+verify_jwt = false

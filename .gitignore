@@ -1,0 +1,4 @@
+# Supabase CLI'nin yerel dosyaları
+supabase/.temp/
+supabase/.branches/
+.env

@@ -23,7 +23,9 @@ Gerçek geçmiş grafiklerde sanal parayla kaldıraçlı işlem oyunu.
 - $10.000 sanal parayla başlanır, **5 bölüm** oynanır. Her bölümde rastgele bir coinin rastgele bir dönemi gelir ve **100 mum** ilerlenir.
 - Long / Short, 1x–50x kaldıraç, stop ve hedef. Tasfiye, işlem ücreti ve fiyat boşlukları (gap) gerçekçi şekilde hesaplanır.
 - **Hile önleme:** fiyatlar endekse çevrilir (başlangıç = 100), tarih ekseni ve coin adı gizlenir, zaman damgaları sahte değerlerle değiştirilir. Coin ve tarih bölüm sonunda açıklanır.
-- Oyun sonunda skor lider tablosuna yazılır. Şimdilik tablo bu tarayıcıda tutulur (`js/game/leaderboard.js`).
+- Oyun sonunda skor lider tablosuna yazılır.
+  - **Yerel mod** (varsayılan): tablo bu tarayıcıda tutulur.
+  - **Çevrimiçi mod:** Supabase bağlanınca herkes ortak tabloyu görür. Kurallar sunucuda çalışır, gelecekteki mumlar tarayıcıya gelmez, bu yüzden skor hilesi yapılamaz. Kurulum: [docs/SUPABASE.md](docs/SUPABASE.md)
 
 ## Çalıştırma
 
@@ -55,10 +57,15 @@ Geçmiş mumlar REST ile, canlı fiyat WebSocket ile gelir.
 | `js/picker.js` | Coin arama ve favoriler |
 | `js/alarms.js` | Fiyat ve sinyal alarmları |
 | `js/risk.js` | Risk hesaplayıcı (pozisyon büyüklüğü, stop, hedefler) |
-| `js/game/engine.js` | Oyun: kaldıraçlı işlem hesapları (tasfiye, stop, hedef, ücret) |
-| `js/game/data.js` | Oyun: rastgele geçmiş grafik getirme ve gizleme |
-| `js/game/leaderboard.js` | Oyun: lider tablosu |
-| `js/game/game.js` | Oyun: akış ve arayüz |
+| `supabase/functions/_shared/engine.js` | Oyun: kaldıraçlı işlem hesapları (tasfiye, stop, hedef, ücret) |
+| `supabase/functions/_shared/core.js` | Oyun: kurallar ve durum (sunucu ve tarayıcı ortak) |
+| `supabase/functions/_shared/deal.js` | Oyun: rastgele geçmiş grafik seçme ve gizleme |
+| `supabase/functions/tredar-game/index.ts` | Oyun sunucusu (Supabase Edge Function) |
+| `supabase/migrations/` | Veritabanı tabloları |
+| `js/config.js` | Supabase bağlantı bilgileri (boşsa yerel mod) |
+| `js/game/backend.js` | Oyun: yerel / çevrimiçi mod seçimi |
+| `js/game/leaderboard.js` | Oyun: yerel lider tablosu |
+| `js/game/game.js` | Oyun: arayüz |
 | `js/storage.js` | Tercihleri tarayıcıda saklama |
 | `js/app.js` | Grafik ve arayüz |
 | `css/style.css` | Görünüm |

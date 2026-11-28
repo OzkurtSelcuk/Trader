@@ -85,6 +85,8 @@ button.short { background: rgba(239,68,68,.15); border-color: var(--bear); color
 .modal ul.rules b { color: var(--text); }
 .modal input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; color: var(--text); margin: 6px 0 12px; }
 .modal .big { margin-top: 8px; }
+.modal .mode { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.modal .mode.online { border-color: var(--bull); color: var(--bull); }
 .reveal { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
 .reveal .coin { font-size: 20px; font-weight: 700; }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
