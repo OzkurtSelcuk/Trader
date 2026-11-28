@@ -78,6 +78,13 @@ npx supabase link --project-ref PROJE_KODUN
 Veritabanı şifresini sorarsa B2'de belirlediğin şifreyi gir.
 
 ```bash
+npx supabase secrets set DAILY_SECRET=$(openssl rand -hex 32)
+```
+Bu komut rastgele, uzun bir gizli değer üretir ve sadece Supabase'e kaydeder. Değeri görmen ya da saklaman gerekmez.
+Kod herkese açık olduğu için bu gizli değer olmadan herkes yarının günlük grafiklerini önceden hesaplayabilirdi.
+⚠ Bu değeri meydan okuma başladıktan sonra **değiştirme**: o günün grafikleri yarıda farklılaşabilir. Bir sızıntı olursa değiştir; ertesi günden itibaren yeni grafikler gelir.
+
+```bash
 npx supabase functions deploy tredar-game --no-verify-jwt --use-api
 ```
 Sonunda "Deployed Functions" yazmalı.
@@ -116,6 +123,7 @@ git push
 | Google'da "redirect_uri_mismatch" hatası | C1-3'teki redirect URI tam olarak `https://PROJE_KODUN.supabase.co/auth/v1/callback` olmalı. |
 | Google'da "Access blocked / app not verified" | C1-2'de **Publish app** yapılmamış. |
 | Girişten sonra localhost'a ya da yanlış sayfaya dönüyor | C2-2'deki Site URL ve Redirect URLs adreslerini kontrol et. |
+| "Günün meydan okuması henüz hazır değil" | `DAILY_SECRET` ayarlanmamış (D adımındaki `secrets set` komutu). Ayarladıktan sonra fonksiyonu tekrar yükle. |
 | "Sunucuya ulaşılamadı" | Fonksiyon yüklenmemiş (D adımı) ya da Project URL yanlış. |
 | "Sunucu hatası" | Supabase panelinde **Edge Functions → tredar-game → Logs** sayfasındaki hatayı oku. Tablolar eksikse B3'ü tekrarla. |
 | Oyun sayfası açılıyor ama grafik gelmiyor (GitHub Pages) | Projede `.nojekyll` dosyası olmalı. Bu dosya `_shared` klasörünün yayınlanmasını sağlar. |
@@ -124,7 +132,7 @@ git push
 ## Nasıl çalışır?
 
 - **Giriş:** Supabase Auth + Google. Tarayıcı, oturum anahtarını her istekte sunucuya gönderir. Sunucu kimliği doğrular.
-- **Günün meydan okuması:** Grafikler tarih + bölüm numarasından üretilir ve `daily_rounds` tablosunda saklanır. Böylece herkes birebir aynı veriyi alır. Gün Türkiye saatiyle gece yarısı değişir. Kişi başı tek hak kuralını veritabanındaki benzersizlik kuralı (`games_daily_once`) uygular.
+- **Günün meydan okuması:** Grafikler sunucudaki gizli değer (`DAILY_SECRET`) + tarih + bölüm numarasından üretilir ve `daily_rounds` tablosunda saklanır. Böylece herkes birebir aynı veriyi alır. Gün Türkiye saatiyle gece yarısı değişir. Kişi başı tek hak kuralını veritabanındaki benzersizlik kuralı (`games_daily_once`) uygular.
 - **Lider tabloları:** "Bugün" günün meydan okumasındaki skorları gösterir. "Tüm zamanlar" her oyuncunun günlük meydan okumalardaki **toplam getirisini** gösterir (`daily_totals` görünümü). Böylece tek bir şanslı gün değil, istikrar kazanır.
 - **Hile koruması:** Gelecekteki mumlar tarayıcıya hiç gönderilmez. İşlemler ve skor sunucuda hesaplanır. `games` ve `daily_rounds` tablolarına tarayıcıdan erişilemez. `scores` tablosunu herkes okuyabilir ama sadece sunucu yazabilir.
 - **Veritabanı boyutu:** Pratik oyunlar sunucuya hiç yazılmaz. Biten günlük oyunlardan grafik verisi silinir, sadece sonuç kalır. Grafik `daily_rounds` tablosunda günde bir kez saklanır. 2 günden eski yarım oyunlar otomatik silinir.

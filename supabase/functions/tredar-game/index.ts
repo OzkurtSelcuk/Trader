@@ -67,6 +67,11 @@ async function profileOf(user: any) {
   return nickname;
 }
 
+// Günlük grafik seçiminin gizli tohumu. Kod herkese açık olduğu için bu değer olmadan
+// herkes yarının grafiklerini önceden hesaplayabilirdi. Ayarlanmamışsa günlük oyun başlamaz.
+// Ayarlamak için: npx supabase secrets set DAILY_SECRET=$(openssl rand -hex 32)
+const DAILY_SECRET = Deno.env.get("DAILY_SECRET") ?? "";
+
 // Günlük bölümleri önbellekten ver; yoksa üret ve sakla. Böylece herkes aynı veriyi alır.
 function dailyDealer(date: string, round: number) {
   return async (used: string[]) => {
@@ -74,7 +79,11 @@ function dailyDealer(date: string, round: number) {
     let { data, error } = await get();
     if (error) throw error;
     if (data) return data.deal;
-    const deal = await dealDailyRound(date, round, used);
+    if (DAILY_SECRET.length < 16) {
+      console.error("DAILY_SECRET ayarlanmamış ya da çok kısa");
+      throw new HttpError(503, "Günün meydan okuması henüz hazır değil. Biraz sonra tekrar dene.");
+    }
+    const deal = await dealDailyRound(date, round, used, DAILY_SECRET);
     const ins = await db.from("daily_rounds").upsert({ challenge_date: date, round, deal }, { onConflict: "challenge_date,round", ignoreDuplicates: true });
     if (ins.error) throw ins.error;
     ({ data, error } = await get()); // aynı anda başka biri üretmişse onunkini kullan

@@ -61,11 +61,14 @@ export function seededRandom(seedText) {
   };
 }
 
-// Günün meydan okuması için bölüm: tarih + bölüm numarasından türetilir, herkes için aynıdır.
+// Günün meydan okuması için bölüm: gizli değer + tarih + bölüm numarasından türetilir, herkes için aynıdır.
+// secret: sadece sunucunun bildiği gizli değer (DAILY_SECRET). Kod herkese açık olduğu için bu olmazsa
+// herkes yarının grafiklerini önceden hesaplayabilirdi.
 // "Bugün" yerine meydan okuma tarihi referans alınır ki gün içinde değişmesin.
-export function dealDailyRound(date, round, exclude = []) {
+export function dealDailyRound(date, round, exclude = [], secret) {
+  if (!secret || String(secret).length < 16) throw new Error("Günlük meydan okuma için gizli değer (DAILY_SECRET) ayarlanmamış.");
   return dealRandomRound(exclude, {
-    rng: seededRandom(`tredar-daily:${date}:${round}`),
+    rng: seededRandom(`tredar-daily:${secret}:${date}:${round}`),
     now: Date.parse(`${date}T00:00:00Z`),
     strict: true,
   });
