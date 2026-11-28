@@ -3,7 +3,8 @@
 Bu rehberin sonunda:
 - Site herkese açık bir adreste yayında olur: **https://ozkurtselcuk.github.io/Trader/**
 - Oyuncular **Google ile giriş** yapar.
-- **Günün meydan okumasında** herkes aynı 5 grafiği oynar (kişi başı tek hak) ve **Bugün** ile **Tüm zamanlar** lider tablolarında yarışır.
+- **Günün meydan okumasında** herkes aynı 5 grafiği oynar (kişi başı tek hak) ve **Bugün** ile **Tüm zamanlar** (günlüklerin toplam getirisi) tablolarında yarışır.
+- **Pratik** modu herkese açıktır ve tamamen tarayıcıda çalışır, sunucuya yük bindirmez.
 - Oyun kuralları sunucuda çalıştığı için skor hilesi yapılamaz.
 
 Hepsi ücretsiz. Toplam süre yaklaşık 20-30 dakika. Adımları **sırayla** yap.
@@ -41,6 +42,8 @@ Bu noktada site yayında, oyun misafir modda çalışır. Aşağıdaki adımlar 
 2. **APIs & Services → OAuth consent screen** (yeni arayüzde **Google Auth Platform**) sayfasını aç:
    - App name: `Tredar`, support email: kendi e-postan
    - Audience: **External**
+   - Privacy policy link: `https://ozkurtselcuk.github.io/Trader/gizlilik.html`
+   - Application home page: `https://ozkurtselcuk.github.io/Trader/`
    - Kaydet. Sonra **Audience** bölümünde **Publish app** de.
      ⚠ Bunu yapmazsan sadece "test kullanıcısı" olarak eklediğin kişiler giriş yapabilir.
 3. **Clients → Create client** sayfasında:
@@ -122,6 +125,8 @@ git push
 
 - **Giriş:** Supabase Auth + Google. Tarayıcı, oturum anahtarını her istekte sunucuya gönderir. Sunucu kimliği doğrular.
 - **Günün meydan okuması:** Grafikler tarih + bölüm numarasından üretilir ve `daily_rounds` tablosunda saklanır. Böylece herkes birebir aynı veriyi alır. Gün Türkiye saatiyle gece yarısı değişir. Kişi başı tek hak kuralını veritabanındaki benzersizlik kuralı (`games_daily_once`) uygular.
-- **Lider tabloları:** "Bugün" günün meydan okumasındaki skorları gösterir. "Tüm zamanlar" serbest oyunda her oyuncunun en iyi skorunu gösterir (`free_best` görünümü).
+- **Lider tabloları:** "Bugün" günün meydan okumasındaki skorları gösterir. "Tüm zamanlar" her oyuncunun günlük meydan okumalardaki **toplam getirisini** gösterir (`daily_totals` görünümü). Böylece tek bir şanslı gün değil, istikrar kazanır.
 - **Hile koruması:** Gelecekteki mumlar tarayıcıya hiç gönderilmez. İşlemler ve skor sunucuda hesaplanır. `games` ve `daily_rounds` tablolarına tarayıcıdan erişilemez. `scores` tablosunu herkes okuyabilir ama sadece sunucu yazabilir.
-- **Misafirler:** Giriş yapmadan serbest oyun oynanabilir. Kurallar aynıdır, sadece tarayıcıda çalışır ve skor o tarayıcıda kalır.
+- **Veritabanı boyutu:** Pratik oyunlar sunucuya hiç yazılmaz. Biten günlük oyunlardan grafik verisi silinir, sadece sonuç kalır. Grafik `daily_rounds` tablosunda günde bir kez saklanır. 2 günden eski yarım oyunlar otomatik silinir.
+- **Gizlilik / KVKK:** `gizlilik.html` sayfası var. Oyuncu "Hesabımı sil" ile hesabını ve tüm verilerini kalıcı olarak silebilir.
+- **Misafirler:** Giriş yapmadan pratik yapılabilir. Kurallar aynıdır, sadece tarayıcıda çalışır ve skor o tarayıcıda kalır.

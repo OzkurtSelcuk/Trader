@@ -177,7 +177,7 @@ const equity = () => ui.v.balance + (ui.v.position ? unrealized(ui.v.position, p
 function render() {
   const v = ui.v;
   if (!v) return;
-  $("modeChip").textContent = v.mode === "daily" ? "📅 Günün meydan okuması" : backend.online ? "🎲 Serbest" : "🎲 Serbest (yerel)";
+  $("modeChip").textContent = v.mode === "daily" ? "📅 Günün meydan okuması" : "🎲 Pratik";
   $("round").textContent = v.round;
   $("rounds").textContent = v.rounds;
   $("left").textContent = v.left;
@@ -202,7 +202,8 @@ function render() {
 function renderControls() {
   const off = !ui.v || ui.v.status !== "playing" || ui.v.left <= 0;
   $("next").disabled = off || ui.busy;
-  $("skip10").disabled = off || ui.busy;
+  document.querySelectorAll(".ff button").forEach((b) => (b.disabled = off || ui.busy));
+  if (ui.v) $("skipDay").title = `1 günlük mum ileri (${candlesPerDay()} mum)`;
   $("play").disabled = off;
   $("closePos").disabled = ui.busy;
   if (!ui.v?.position) renderPreview();
@@ -323,6 +324,17 @@ async function act(fn) {
 
 const stepOnce = () => act(() => backend.step(1));
 
+// Bir günde kaç mum var (1 saatlik: 24, 4 saatlik: 6)
+const candlesPerDay = () => (ui.v?.intervalLabel === "4 saat" ? 6 : 24);
+
+// İleri sar: "5", "20", "day" veya "end". Pozisyon kapanırsa sunucu/çekirdek o mumda durur.
+function fastForward(kind) {
+  if (!ui.v || ui.v.status !== "playing") return;
+  stopPlay();
+  const n = kind === "end" ? ui.v.left : kind === "day" ? candlesPerDay() : +kind;
+  act(() => backend.step(Math.min(n, ui.v.left)));
+}
+
 function openTrade(side) {
   const margin = parseNum($("margin").value);
   if (!(margin > 0) || margin > available() + 1e-9) return;
@@ -362,9 +374,10 @@ function showModal(html) {
 const hideModal = () => ($("overlay").hidden = true);
 
 // mode: "daily" | "free". resumeId verilirse yarım kalan oyuna dönülür.
-// Giriş yapılmışsa oyun sunucuda, yapılmamışsa (misafir) tarayıcıda oynanır.
+// Günün meydan okuması sunucuda (giriş gerekir), serbest/pratik oyun her zaman tarayıcıda oynanır.
 async function startGame(mode = "free", resumeId = null) {
-  backend = ui.session && remote ? remote : local;
+  if (mode === "daily" && !(ui.session && remote)) return showStart();
+  backend = mode === "daily" ? remote : local;
   showModal(`<h2>${mode === "daily" ? "📅 Günün meydan okuması" : "🎲 Serbest oyun"}</h2><p>Gizli bir grafik hazırlanıyor…</p>`);
   try {
     ui.v = null;
@@ -426,8 +439,8 @@ function roundComment(s, marketChg) {
 
 async function showFinal(v) {
   const f = v.final;
-  const board = !backend.online ? "local" : v.mode === "daily" ? "daily" : "alltime";
-  const rankLabel = { local: "Sıran", daily: "Bugünkü sıran", alltime: "Tüm zamanlar sıran" }[board];
+  const board = v.mode === "daily" ? "daily" : "local";
+  const rankLabel = board === "daily" ? "Bugünkü sıran" : "Sıran (bu tarayıcı)";
   showModal(`
     <h2>${f.bankrupt ? "Oyun bitti: iflas 💥" : "Oyun bitti! 🏁"}</h2>
     <div class="stat-grid">
@@ -436,8 +449,8 @@ async function showFinal(v) {
       <div class="stat"><span>${rankLabel}</span><b>${f.rank ? `${f.rank}.` : "-"}</b></div>
     </div>
     ${f.best && f.best.pnl > 0 ? `<p>En iyi bölümün: ${esc(f.best.symbol.replace("USDT", ""))} (${usd(f.best.pnl)})</p>` : ""}
-    ${v.mode === "daily" ? `<p>Yarın yeni bir meydan okuma gelecek. Bu arada serbest oyunda pratik yapabilirsin.</p>` : ""}
-    ${!backend.online && remote ? `<p class="mode">Misafir olarak oynadın; skorun sadece bu tarayıcıda. Google ile giriş yaparsan herkesle yarışabilirsin.</p>` : ""}
+    ${v.mode === "daily" ? `<p>Yarın yeni bir meydan okuma gelecek. Bu arada pratik oyunda kendini geliştirebilirsin.</p>` : ""}
+    ${v.mode !== "daily" && remote ? `<p class="mode">Pratik oyunlar lider tablosuna yazılmaz. ${ui.session ? "Yarışmak için günün meydan okumasını oyna." : "Google ile giriş yaparsan günün meydan okumasında herkesle yarışabilirsin."}</p>` : ""}
     <h3>🏆 Lider tablosu</h3>
     ${boardTabsHtml()}
     <button class="link-btn" id="renameFinal">✎ Tablodaki adını değiştir (${esc(ui.name)})</button>
@@ -465,7 +478,9 @@ function showRename(onDone) {
   const saveName = async () => {
     $("renameSave").disabled = true;
     try {
-      ui.name = await (ui.session && remote ? remote : local).rename(input.value);
+      // Giriş yapılmışsa profildeki ad (tüm skorlar) değişir; açık pratik oyunun adı da güncellenir
+      ui.name = ui.session && remote ? await remote.rename(input.value) : input.value;
+      ui.name = await local.rename(ui.name);
       save("tredar.game.name", ui.name);
       renderPlayer();
       toast("Ad güncellendi", ui.name, "up");
@@ -516,6 +531,20 @@ async function boardHtml(board, highlightRank = 0) {
   }
   if (!top.length) return `<p>${board === "daily" ? "Bugün henüz kimse bitirmedi. İlk sen ol!" : "Henüz skor yok. İlk sen ol!"}</p>`;
   const medal = ["🥇", "🥈", "🥉"];
+  if (board === "alltime") {
+    // Günlük meydan okumalardaki toplam getiri: tek bir şanslı gün değil, istikrar kazanır
+    return `<p class="muted small">Günün meydan okumalarındaki toplam getiri. Her gün oynamak ve kayıpları küçük tutmak kazandırır.</p>
+      <table class="board">
+      <thead><tr><th></th><th>Oyuncu</th><th>Toplam</th><th>Gün</th><th>Ortalama</th></tr></thead>
+      <tbody>${top.map((s, i) => `
+        <tr>
+          <td class="medal">${medal[i] ?? i + 1}</td>
+          <td>${esc(s.name)}</td>
+          <td class="${s.total >= 0 ? "up" : "down"}">${pct(s.total)}</td>
+          <td>${s.days}</td>
+          <td class="${s.avg >= 0 ? "up" : "down"}">${pct(s.avg)}</td>
+        </tr>`).join("")}</tbody></table>`;
+  }
   return `<table class="board">
     <thead><tr><th></th><th>Oyuncu</th><th>Varlık</th><th>Getiri</th></tr></thead>
     <tbody>${top.map((s, i) => `
@@ -560,12 +589,44 @@ function dailyCard() {
     action = `<p class="done">✅ Bugünü bitirdin: <b>${usd(d.score)}</b> (${pct(d.ret)}) · <b>${d.rank}.</b> sıra<br><span class="muted small">Yeni meydan okuma yarın 00:00'da.</span></p>`;
   else if (d.status === "playing") action = `<button class="big" id="daily">Devam et (Bölüm ${d.round}/5) ▶</button>`;
   else action = `<button class="big" id="daily">Bugünü oyna ▶</button>`;
+  const t = ui.me?.totals;
+  const totals = t
+    ? `<p class="muted small">Tüm zamanlar: <b class="${t.total >= 0 ? "up" : "down"}">${pct(t.total)}</b> · ${t.days} gün · <b>${t.rank}.</b> sıra</p>`
+    : "";
   return `
     <div class="mode-card daily">
       <h3>📅 Günün meydan okuması</h3>
-      <p>Bugün herkes aynı 5 grafiği oynuyor. <b>Tek hakkın var</b>, en iyiler "Bugün" tablosunda.</p>
+      <p>Bugün herkes aynı 5 grafiği oynuyor. <b>Tek hakkın var.</b> Getirin "Bugün" ve "Tüm zamanlar" tablolarına yazılır.</p>
+      ${totals}
       ${action}
     </div>`;
+}
+
+// Hesap silme (KVKK): onay penceresi → sunucuda kullanıcıyı ve tüm verilerini sil
+function showDeleteAccount() {
+  showModal(`
+    <h2>Hesabını sil</h2>
+    <p>Takma adın, tüm oyunların ve lider tablolarındaki skorların <b>kalıcı olarak</b> silinecek. Bu işlem geri alınamaz.</p>
+    <p>Bu tarayıcıdaki pratik skorların ve ayarların ayrıca silinmez; istersen tarayıcı verilerini temizleyebilirsin.</p>
+    <div class="row-btns">
+      <button id="delCancel">Vazgeç</button>
+      <button class="big danger" id="delConfirm">Evet, kalıcı olarak sil</button>
+    </div>`);
+  $("delCancel").onclick = showStart;
+  $("delConfirm").onclick = async () => {
+    $("delConfirm").disabled = true;
+    try {
+      await remote.deleteAccount();
+      await signOut();
+      ui.session = null;
+      ui.me = null;
+      toast("Hesabın silindi", "Tüm verilerin kaldırıldı.", "up");
+      showStart();
+    } catch (err) {
+      $("delConfirm").disabled = false;
+      toast("Silinemedi", err.message, "down");
+    }
+  };
 }
 
 async function showStart() {
@@ -595,20 +656,21 @@ async function showStart() {
     body = `
       <button class="big google" id="google"><span class="g">G</span> Google ile giriş yap ve yarış</button>
       <p class="muted small center">Günün meydan okumasına katılmak ve lider tablolarına girmek için giriş gerekir.</p>
-      <details class="guest"><summary>Giriş yapmadan misafir olarak oyna</summary>
-        <p class="muted small">Serbest oyun oynarsın; skorun sadece bu tarayıcıda kalır.</p>
+      <details class="guest"><summary>Giriş yapmadan misafir olarak pratik yap</summary>
+        <p class="muted small">Rastgele grafiklerle pratik yaparsın; skorun sadece bu tarayıcıda kalır.</p>
         ${guestForm()}
       </details>`;
   } else {
     body = `
-      <p class="mode online">👋 Merhaba <b>${esc(ui.name)}</b> <button class="link-btn" id="logout">Çıkış yap</button></p>
+      <p class="mode online">👋 Merhaba <b>${esc(ui.name)}</b>
+        <button class="link-btn" id="logout">Çıkış yap</button> · <button class="link-btn" id="deleteAcc">Hesabımı sil</button></p>
       ${meError ? `<p class="down">${esc(meError)}</p>` : ""}
       <div class="mode-cards">
         ${dailyCard()}
         <div class="mode-card">
-          <h3>🎲 Serbest oyun</h3>
-          <p>Rastgele grafikler, sınırsız deneme. En iyi skorun "Tüm zamanlar" tablosuna girer.</p>
-          <button class="big" id="free">Serbest oyna ▶</button>
+          <h3>🎲 Pratik</h3>
+          <p>Rastgele grafikler, sınırsız deneme. Lider tablosuna yazılmaz; sadece "Bu tarayıcı" sekmesinde görünür.</p>
+          <button class="big" id="free">Pratik yap ▶</button>
         </div>
       </div>`;
   }
@@ -619,7 +681,9 @@ async function showStart() {
     ${RULES}
     ${body}
     <h3>🏆 Lider tablosu</h3>
-    ${boardTabsHtml()}`);
+    ${boardTabsHtml()}
+    <p class="muted small center footer-links"><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik ve KVKK</a> · Yatırım tavsiyesi değildir.</p>`);
+  if ($("deleteAcc")) $("deleteAcc").onclick = showDeleteAccount;
 
   if ($("guestStart")) wireGuestForm();
   if ($("google")) $("google").onclick = async () => {
@@ -643,7 +707,7 @@ async function showStart() {
 // ---------------- Olaylar ----------------
 $("playerBtn").onclick = () => showRename();
 $("next").onclick = stepOnce;
-$("skip10").onclick = () => act(() => backend.step(10));
+document.querySelectorAll(".ff button").forEach((b) => (b.onclick = () => fastForward(b.dataset.skip)));
 $("play").onclick = () => (ui.playing ? stopPlay() : startPlay());
 $("goLong").onclick = () => openTrade("long");
 $("goShort").onclick = () => openTrade("short");
@@ -664,7 +728,10 @@ $("hints").onchange = () => {
 document.addEventListener("keydown", (e) => {
   if (!$("overlay").hidden) return;
   if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
-  if (e.key === "ArrowRight" || e.key === " ") {
+  if (e.key === "ArrowRight" && e.shiftKey) {
+    e.preventDefault();
+    fastForward("5");
+  } else if (e.key === "ArrowRight" || e.key === " ") {
     e.preventDefault();
     stepOnce();
   }

@@ -29,6 +29,9 @@ kbd { font: 11px monospace; border: 1px solid rgba(255,255,255,.4); border-radiu
 .row > * { flex: 1; }
 .row.two > * { min-width: 0; }
 .controls-card { border-left-color: var(--accent); }
+.ff button { font-size: 13px; padding: 6px 4px; }
+.ff-note { margin: 6px 0 0; }
+.ff-note kbd { margin-left: 0; }
 .controls-card select { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
 
 .side-btns button { padding: 10px; font-weight: 600; }
@@ -91,6 +94,9 @@ button.short { background: rgba(239,68,68,.15); border-color: var(--bear); color
 .modal input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; color: var(--text); margin: 6px 0 12px; }
 .modal .big { margin-top: 8px; }
 .modal .center { text-align: center; }
+.modal button.danger { background: var(--bear); border-color: var(--bear); }
+.modal .footer-links { margin-top: 14px; }
+.modal .footer-links a { color: var(--muted); }
 .modal button.google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border-color: #fff; }
 .modal button.google .g { font-weight: 700; color: #4285f4; font-size: 18px; }
 .modal details.guest { margin: 8px 0 4px; color: var(--muted); }

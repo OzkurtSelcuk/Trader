@@ -1,22 +1,24 @@
-// Tredar oyun sunucusu (Supabase Edge Function).
-// Oyunun tüm kuralları burada, sunucuda çalışır: grafik burada seçilir, mumlar oyuncuya
-// tek tek gönderilir, işlemler burada hesaplanır ve skoru tabloya sadece bu fonksiyon yazar.
+// Tredar oyun sunucusu (Supabase Edge Function) — Günün meydan okuması.
+// Kurallar burada, sunucuda çalışır: grafik burada seçilir, mumlar oyuncuya adım adım
+// gönderilir, işlemler burada hesaplanır ve skoru tabloya sadece bu fonksiyon yazar.
+// Serbest (pratik) oyun sunucuya hiç uğramaz; tamamen tarayıcıda çalışır.
 // Yarışmak için Google ile giriş gerekir (Authorization: Bearer <kullanıcı oturum anahtarı>).
 //
 // İstek: POST { action, ...parametreler }
-//   me     {}                                        -> profil + bugünkü meydan okuma durumu   (giriş gerekir)
-//   start  { mode: "daily" | "free" }                -> yeni oyun + 1. bölüm                    (giriş gerekir)
-//   step   { gameId, count }                         -> mum ilerlet                             (giriş gerekir)
-//   open   { gameId, side, margin, leverage, slPct, tpPct }                                     (giriş gerekir)
-//   close  { gameId }                                                                           (giriş gerekir)
-//   next   { gameId }                                -> sonraki bölüm                           (giriş gerekir)
-//   resume { gameId }                                -> yarım kalan oyuna dön                   (giriş gerekir)
-//   rename { name }                                  -> takma adı değiştir                      (giriş gerekir)
-//   top    { board: "daily" | "alltime", limit }     -> lider tablosu                           (herkese açık)
+//   me             {}                               -> profil, bugünkü durum, toplam istatistik (giriş)
+//   start          {}                               -> bugünün meydan okumasını başlat / devam et (giriş)
+//   step           { gameId, count }                -> mum ilerlet                                (giriş)
+//   open           { gameId, side, margin, leverage, slPct, tpPct }                               (giriş)
+//   close          { gameId }                                                                    (giriş)
+//   next           { gameId }                       -> sonraki bölüm                              (giriş)
+//   resume         { gameId }                       -> yarım kalan oyuna dön                      (giriş)
+//   rename         { name }                         -> takma adı değiştir                         (giriş)
+//   delete_account {}                               -> hesabı ve tüm verileri sil                 (giriş)
+//   top            { board: "daily" | "alltime", limit }  -> lider tablosu                         (herkese açık)
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as core from "../_shared/core.js";
-import { dealRandomRound, dealDailyRound } from "../_shared/deal.js";
+import { dealDailyRound } from "../_shared/deal.js";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -81,20 +83,26 @@ function dailyDealer(date: string, round: number) {
   };
 }
 
-const dealerFor = (state: any) =>
-  state.mode === "daily" ? dailyDealer(state.date, state.round + 1) : (used: string[]) => dealRandomRound(used);
-
 async function loadGame(id: unknown, user: any) {
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "Geçersiz oyun.");
   const { data, error } = await db.from("games").select("state, user_id").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data || data.user_id !== user.id) throw new HttpError(404, "Oyun bulunamadı.");
+  if (data.state.status === "finished") throw new HttpError(409, "Bu oyun bitti.");
   return data.state;
 }
 
+// Biten oyundan mum verisini at, sadece sonucu tut (veritabanı şişmesin).
+// Grafiğin kendisi zaten daily_rounds tablosunda bir kez saklanıyor.
+const slim = (s: any) => ({
+  v: s.v, name: s.name, mode: s.mode, date: s.date, status: s.status, round: s.round,
+  balance: s.balance, startBalance: s.startBalance, results: s.results, final: s.final,
+});
+
 async function saveGame(id: string, state: any) {
+  const stored = state.status === "finished" ? slim(state) : state;
   const { error } = await db.from("games")
-    .update({ state, status: state.status, updated_at: new Date().toISOString() })
+    .update({ state: stored, status: state.status, updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw error;
 }
@@ -104,18 +112,16 @@ async function withRank(id: string, user: any, state: any, view: any) {
   if (state.status !== "finished" || !state.final) return view;
   const { error } = await db.from("scores").upsert({
     game_id: id, user_id: user.id, name: state.name, score: state.final.score, ret: state.final.ret,
-    mode: state.mode, challenge_date: state.date,
+    mode: "daily", challenge_date: state.date,
   }, { onConflict: "game_id", ignoreDuplicates: true });
   if (error) throw error;
-  view.final = { ...view.final, rank: await rankOf(state.mode, state.date, state.final.score) };
+  view.final = { ...view.final, rank: await dailyRank(state.date, state.final.score) };
   return view;
 }
 
-async function rankOf(mode: string, date: string | null, score: number) {
-  const q = mode === "daily"
-    ? db.from("scores").select("id", { count: "exact", head: true }).eq("mode", "daily").eq("challenge_date", date).gt("score", score)
-    : db.from("free_best").select("user_id", { count: "exact", head: true }).gt("score", score);
-  const { count, error } = await q;
+async function dailyRank(date: string, score: number) {
+  const { count, error } = await db.from("scores").select("id", { count: "exact", head: true })
+    .eq("mode", "daily").eq("challenge_date", date).gt("score", score);
   if (error) throw error;
   return (count ?? 0) + 1;
 }
@@ -127,37 +133,53 @@ async function dailyStatus(user: any) {
   if (error) throw error;
   if (!data) return { date, status: "none" };
   if (data.status === "finished") {
-    const score = data.state.final.score;
-    return { date, status: "finished", gameId: data.id, score, ret: data.state.final.ret, rank: await rankOf("daily", date, score) };
+    const f = data.state.final;
+    return { date, status: "finished", score: f.score, ret: f.ret, rank: await dailyRank(date, f.score) };
   }
   return { date, status: "playing", gameId: data.id, round: data.state.round };
+}
+
+// Oyuncunun tüm zamanlar istatistiği (günlük meydan okumalardaki toplam getiri) ve sırası
+async function totalsOf(user: any) {
+  const { data, error } = await db.from("daily_totals").select("total_ret, days, avg_ret").eq("user_id", user.id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { count, error: e2 } = await db.from("daily_totals").select("user_id", { count: "exact", head: true }).gt("total_ret", data.total_ret);
+  if (e2) throw e2;
+  return { total: +data.total_ret, days: data.days, avg: +data.avg_ret, rank: (count ?? 0) + 1 };
+}
+
+// 2 günden eski, bitmemiş oyunları sil (yarım bırakılmış günlükler artık oynanamaz)
+async function cleanup() {
+  const cutoff = new Date(Date.now() - 2 * 86400000).toISOString();
+  const { error } = await db.from("games").delete().neq("status", "finished").lt("updated_at", cutoff);
+  if (error) console.error("cleanup", error);
 }
 
 async function handle(body: any, user: any) {
   switch (body.action) {
     case "me": {
       requireUser(user);
-      return { nickname: await profileOf(user), daily: await dailyStatus(user) };
+      const [nickname, daily, totals] = await Promise.all([profileOf(user), dailyStatus(user), totalsOf(user)]);
+      return { nickname, daily, totals };
     }
     case "start": {
       requireUser(user);
-      const mode = body.mode === "daily" ? "daily" : "free";
-      const date = mode === "daily" ? today() : null;
-      if (mode === "daily") {
-        const st = await dailyStatus(user);
-        if (st.status === "finished") throw new HttpError(409, "Bugünün meydan okumasını zaten oynadın. Yarın yenisi gelecek!");
-        if (st.status === "playing") {
-          const state = await loadGame(st.gameId, user);
-          return { gameId: st.gameId, ...core.current(state) };
-        }
+      const date = today();
+      const st = await dailyStatus(user);
+      if (st.status === "finished") throw new HttpError(409, "Bugünün meydan okumasını zaten oynadın. Yarın yenisi gelecek!");
+      if (st.status === "playing") {
+        const state = await loadGame(st.gameId, user);
+        return { gameId: st.gameId, ...core.current(state) };
       }
-      const state = core.newGame(await profileOf(user), { mode, date });
-      const view = await core.dealRound(state, dealerFor(state));
+      await cleanup();
+      const state = core.newGame(await profileOf(user), { mode: "daily", date });
+      const view = await core.dealRound(state, dailyDealer(date, 1));
       const { data, error } = await db.from("games")
-        .insert({ name: state.name, status: state.status, state, user_id: user.id, mode, challenge_date: date })
+        .insert({ name: state.name, status: state.status, state, user_id: user.id, mode: "daily", challenge_date: date })
         .select("id").single();
       if (error) {
-        // Aynı anda iki sekmeden başlatılırsa tek hak kuralı (unique index) devreye girer
+        // Aynı anda iki sekmeden başlatılırsa tek hak kuralı (benzersizlik kuralı) devreye girer
         if (error.code === "23505") throw new HttpError(409, "Bugünün meydan okuması zaten başlamış. Sayfayı yenile.");
         throw error;
       }
@@ -175,10 +197,11 @@ async function handle(body: any, user: any) {
       if (body.action === "step") view = core.step(state, body.count);
       else if (body.action === "open") view = core.open(state, body);
       else if (body.action === "close") view = core.close(state);
-      else if (body.action === "next") view = await core.dealRound(state, dealerFor(state));
+      else if (body.action === "next") view = await core.dealRound(state, dailyDealer(state.date, state.round + 1));
       else view = core.current(state);
+      view = await withRank(id, user, state, view);
       if (body.action !== "resume") await saveGame(id, state);
-      return { gameId: id, ...(await withRank(id, user, state, view)) };
+      return { gameId: id, ...view };
     }
     case "rename": {
       requireUser(user);
@@ -189,7 +212,7 @@ async function handle(body: any, user: any) {
       // Tablolardaki eski skorlar da yeni adla görünsün
       const r2 = await db.from("scores").update({ name }).eq("user_id", user.id);
       if (r2.error) throw r2.error;
-      // Yarım kalan oyunlar da yeni adla bitsin
+      // Yarım kalan oyun da yeni adla bitsin
       const { data: open, error: e3 } = await db.from("games").select("id, state").eq("user_id", user.id).neq("status", "finished");
       if (e3) throw e3;
       for (const g of open ?? []) {
@@ -199,14 +222,26 @@ async function handle(body: any, user: any) {
       }
       return { name };
     }
+    case "delete_account": {
+      requireUser(user);
+      // Kullanıcıyı sil: profil, oyunlar ve skorlar "on delete cascade" ile birlikte silinir
+      const { error } = await db.auth.admin.deleteUser(user.id);
+      if (error) throw error;
+      return { deleted: true };
+    }
     case "top": {
       const limit = Math.max(1, Math.min(50, Math.floor(+body.limit) || 10));
-      const q = body.board === "daily"
-        ? db.from("scores").select("name, score, ret, created_at").eq("mode", "daily").eq("challenge_date", today())
-        : db.from("free_best").select("name, score, ret, created_at");
-      const { data, error } = await q.order("score", { ascending: false }).order("created_at", { ascending: true }).limit(limit);
+      if (body.board === "alltime") {
+        const { data, error } = await db.from("daily_totals").select("name, total_ret, days, avg_ret")
+          .order("total_ret", { ascending: false }).order("days", { ascending: false }).limit(limit);
+        if (error) throw error;
+        return { top: data.map((r: any) => ({ name: r.name, total: +r.total_ret, days: r.days, avg: +r.avg_ret })) };
+      }
+      const { data, error } = await db.from("scores").select("name, score, ret, created_at")
+        .eq("mode", "daily").eq("challenge_date", today())
+        .order("score", { ascending: false }).order("created_at", { ascending: true }).limit(limit);
       if (error) throw error;
-      return { date: today(), top: data.map((r: any) => ({ name: r.name, score: +r.score, ret: +r.ret, date: r.created_at })) };
+      return { date: today(), top: data.map((r: any) => ({ name: r.name, score: +r.score, ret: +r.ret })) };
     }
     default:
       throw new HttpError(400, "Bilinmeyen işlem.");

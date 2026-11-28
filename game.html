@@ -41,6 +41,12 @@
     <aside>
       <div class="card controls-card">
         <button id="next" class="big">Sonraki mum ▶ <kbd>→</kbd></button>
+        <div class="row ff" role="group" aria-label="İleri sar">
+          <button data-skip="5" title="5 mum ileri">⏩ +5</button>
+          <button data-skip="20" title="20 mum ileri">+20</button>
+          <button data-skip="day" id="skipDay" title="1 günlük mum ileri">+1 gün</button>
+          <button data-skip="end" title="Bölüm sonuna kadar">⏭ Sona</button>
+        </div>
         <div class="row">
           <button id="play">⏵ Otomatik oynat</button>
           <select id="speed" aria-label="Hız">
@@ -48,8 +54,8 @@
             <option value="300" selected>Normal</option>
             <option value="100">Hızlı</option>
           </select>
-          <button id="skip10">+10 mum</button>
         </div>
+        <p class="muted small ff-note">Pozisyonun stop, hedef ya da tasfiyeyle kapanırsa ileri sarma o mumda durur. <kbd>Shift</kbd>+<kbd>→</kbd> = +5</p>
       </div>
 
       <!-- İşlem açma -->

@@ -1,7 +1,7 @@
 // Oyunun nerede çalıştığını soyutlar:
-// - Çevrimiçi: kurallar Supabase sunucusunda çalışır, Google ile giriş yapan oyuncular
-//   günlük meydan okumada ve tüm zamanlar tablosunda yarışır (hile korumalı).
-// - Yerel (misafir): aynı kurallar tarayıcıda çalışır, skorlar sadece bu tarayıcıda.
+// - Çevrimiçi (günün meydan okuması): kurallar Supabase sunucusunda çalışır, Google ile giriş
+//   yapan oyuncular "Bugün" ve "Tüm zamanlar" tablolarında yarışır (hile korumalı).
+// - Yerel (pratik / serbest oyun): aynı kurallar tarayıcıda çalışır, skorlar sadece bu tarayıcıda.
 // İkisi de aynı fonksiyonları ve aynı görünüm (view) nesnesini döner.
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
@@ -67,10 +67,12 @@ export function remoteBackend() {
   return {
     online: true,
     me: () => call("me"),
-    async start(mode) {
+    // Sunucu sadece günün meydan okumasını oynatır (serbest oyun her zaman yereldir)
+    async start() {
       gameId = null;
-      return call("start", { mode });
+      return call("start");
     },
+    deleteAccount: () => call("delete_account"),
     async resume(id) {
       gameId = id;
       return call("resume");

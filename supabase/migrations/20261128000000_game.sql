@@ -61,10 +61,19 @@ create policy "Skorlar herkese açık" on public.scores
 create index if not exists scores_score_idx on public.scores (score desc);
 create index if not exists scores_daily_idx on public.scores (challenge_date, score desc) where mode = 'daily';
 
--- Tüm zamanlar tablosu: serbest oyunda her oyuncunun en iyi skoru
-create or replace view public.free_best as
-  select distinct on (user_id) user_id, name, score, ret, created_at
-  from public.scores
-  where mode = 'free' and user_id is not null
-  order by user_id, score desc, created_at asc;
-revoke all on public.free_best from anon, authenticated;
+-- Tüm zamanlar tablosu: günlük meydan okumalardaki toplam getiri (istikrarı ölçer).
+-- Serbest oyun pratik modudur, sunucuya hiç yazılmaz.
+drop view if exists public.free_best;
+create or replace view public.daily_totals as
+  select s.user_id,
+         coalesce(p.nickname, max(s.name)) as name,
+         sum(s.ret) as total_ret,
+         count(*)::int as days,
+         avg(s.ret) as avg_ret,
+         max(s.created_at) as last_played
+  from public.scores s
+  left join public.profiles p on p.id = s.user_id
+  where s.mode = 'daily' and s.user_id is not null
+  group by s.user_id, p.nickname;
+-- Sadece sunucu fonksiyonu okusun (tablo fonksiyon üzerinden sunulur)
+revoke all on public.daily_totals from anon, authenticated;

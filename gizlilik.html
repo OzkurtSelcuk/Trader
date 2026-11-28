@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gizlilik ve KVKK · Tredar</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body.doc { display: block; overflow: auto; height: auto; }
+    .doc main { display: block; max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+    .doc h1 { font-size: 26px; margin: 8px 0 4px; }
+    .doc h2 { font-size: 18px; margin: 28px 0 8px; }
+    .doc p, .doc li { color: #c9cfdb; line-height: 1.65; }
+    .doc ul { padding-left: 20px; }
+    .doc a { color: #60a5fa; }
+    .doc .muted { color: var(--muted); }
+    .doc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .doc th, .doc td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: top; }
+    .doc th { color: var(--muted); font-weight: 400; }
+    .doc .box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+  </style>
+</head>
+<body class="doc">
+  <main>
+    <p><a href="index.html">← Tredar</a> · <a href="game.html">Oyun</a></p>
+    <h1>Gizlilik ve Kişisel Verilerin Korunması</h1>
+    <p class="muted">Son güncelleme: 28 Kasım 2026</p>
+
+    <div class="box">
+      <p><b>Kısaca:</b> Reklam, takip çerezi ve analiz aracı kullanmıyoruz. Sadece oyunda yarışmak için Google ile giriş yaparsan
+      hesabının kimliğini, e-postanı ve takma adını saklarız. Takma adın ve skorların lider tablosunda herkese görünür.
+      Hesabını istediğin an oyun sayfasındaki <b>"Hesabımı sil"</b> ile kalıcı olarak silebilirsin.</p>
+    </div>
+
+    <h2>1. Hangi verileri işliyoruz?</h2>
+    <h3>Analiz aracı ve misafir/pratik oyun (giriş yapmadan)</h3>
+    <p>Hiçbir kişisel veri sunucumuza gönderilmez. Tercihlerin (seçtiğin coin, favoriler, alarmlar, risk ayarları, pratik oyun skorları,
+    oyuncu adı) sadece <b>kendi tarayıcında</b> (localStorage) saklanır ve bize ulaşmaz. Tarayıcı verilerini temizleyerek silebilirsin.</p>
+
+    <h3>Google ile giriş yapan oyuncular (günün meydan okuması)</h3>
+    <table>
+      <tr><th>Veri</th><th>Neden</th></tr>
+      <tr><td>Google hesap kimliği ve e-posta adresi</td><td>Seni tanımak ve günde tek hak kuralını uygulamak. E-postan kimseye gösterilmez.</td></tr>
+      <tr><td>Google'daki adın</td><td>Sadece ilk girişte varsayılan takma ad olarak kullanılır. İstediğin zaman değiştirebilirsin.</td></tr>
+      <tr><td>Takma ad</td><td>Lider tablosunda <b>herkese açık</b> görünür.</td></tr>
+      <tr><td>Oyun kayıtları ve skorlar (işlemler, bakiye, getiri, tarih)</td><td>Oyunu sunucuda yürütmek, hileyi önlemek ve lider tablolarını oluşturmak. Skorlar ve takma ad herkese açıktır.</td></tr>
+    </table>
+    <p>Hukuki sebep: KVKK m.5/2-c (oyuna katılım talebinin, yani hizmetin yerine getirilmesi için gerekli olması).</p>
+
+    <h2>2. Hizmet sağlayıcılar ve yurt dışına aktarım</h2>
+    <p>Tredar'ı çalıştırmak için aşağıdaki hizmetler kullanılır. Bunların bir kısmının sunucuları yurt dışındadır.</p>
+    <ul>
+      <li><b>Supabase</b> (veritabanı ve oyun sunucusu, Avrupa Birliği / Frankfurt): giriş yapan oyuncuların hesap ve oyun verileri burada saklanır.</li>
+      <li><b>Google</b>: "Google ile giriş" için. Giriş sırasında Google'ın kendi gizlilik politikası geçerlidir.</li>
+      <li><b>GitHub Pages</b>: sitenin barındırılması. GitHub, teknik erişim kayıtları (ör. IP adresi) tutabilir.</li>
+      <li><b>Binance</b> ve <b>alternative.me</b>: fiyat ve endeks verileri tarayıcından doğrudan bu servislerden istenir, bu yüzden IP adresin bu servislere ulaşır. Kişisel veri göndermeyiz.</li>
+      <li><b>unpkg / jsDelivr</b>: grafik ve giriş kütüphanelerinin indirilmesi.</li>
+    </ul>
+    <p>Giriş yapıp günün meydan okumasını oynayarak, bu verilerin yukarıdaki hizmet sağlayıcılara aktarılmasına açık rıza vermiş olursun (KVKK m.9).
+    Rıza vermek istemezsen giriş yapmadan analiz aracını ve pratik oyunu kullanabilirsin.</p>
+
+    <h2>3. Ne kadar süre saklıyoruz?</h2>
+    <ul>
+      <li>Hesap, takma ad ve skorlar: hesabını silene kadar.</li>
+      <li>Yarım bırakılmış oyunlar: 2 gün sonra otomatik silinir.</li>
+      <li>Biten oyunlarda sadece sonuç tutulur; grafik verisi silinir.</li>
+    </ul>
+
+    <h2>4. Hakların (KVKK m.11)</h2>
+    <p>Verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini veya silinmesini isteme, itiraz etme ve
+    zarara uğraman hâlinde giderilmesini talep etme hakların vardır.</p>
+    <ul>
+      <li><b>Silme:</b> Oyun sayfasında giriş yaptıktan sonra <b>"Hesabımı sil"</b>. Hesabın, takma adın, oyunların ve skorların kalıcı olarak silinir.</li>
+      <li><b>Düzeltme:</b> Takma adını oyun sayfasından istediğin zaman değiştirebilirsin.</li>
+      <li><b>Diğer talepler:</b> <a href="https://github.com/OzkurtSelcuk/Trader/issues" target="_blank" rel="noopener">GitHub üzerinden</a> bize ulaşabilirsin.</li>
+    </ul>
+
+    <h2>5. Çerezler</h2>
+    <p>Reklam veya takip çerezi kullanmıyoruz. Giriş oturumun ve tercihlerin tarayıcının yerel deposunda (localStorage) tutulur.</p>
+
+    <h2>6. Yatırım tavsiyesi değildir</h2>
+    <p>Tredar teknik göstergeleri sadeleştirerek açıklayan bir eğitim aracı ve sanal parayla oynanan bir oyundur.
+    Hiçbir içerik yatırım tavsiyesi değildir. Oyunda gerçek para kullanılmaz.</p>
+  </main>
+</body>
+</html>

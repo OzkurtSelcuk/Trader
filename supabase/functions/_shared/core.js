@@ -9,7 +9,7 @@ import { HISTORY, PLAY, disguise } from "./deal.js";
 
 export const ROUNDS = 5;
 export const START_BALANCE = 10000;
-export const MAX_STEP = 10; // tek istekte en fazla kaç mum ilerlenebilir
+export const MAX_STEP = 100; // tek istekte en fazla kaç mum ilerlenebilir (ileri sarma için bölümün tamamı)
 
 export class GameError extends Error {}
 

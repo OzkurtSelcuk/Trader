@@ -27,10 +27,11 @@ Gerçek geçmiş grafiklerde sanal parayla kaldıraçlı işlem oyunu.
 - Long / Short, 1x–50x kaldıraç, stop ve hedef. Tasfiye, işlem ücreti ve fiyat boşlukları (gap) gerçekçi şekilde hesaplanır.
 - **Hile önleme:** fiyatlar endekse çevrilir (başlangıç = 100), tarih ekseni ve coin adı gizlenir, zaman damgaları sahte değerlerle değiştirilir. Coin ve tarih bölüm sonunda açıklanır.
 - **Google ile giriş** yapan oyuncular yarışır:
-  - **📅 Günün meydan okuması:** her gün herkes aynı 5 grafiği oynar, kişi başı tek hak, "Bugün" tablosu.
-  - **🎲 Serbest oyun:** rastgele grafikler, sınırsız deneme. Her oyuncunun en iyi skoru "Tüm zamanlar" tablosunda.
+  - **📅 Günün meydan okuması:** her gün herkes aynı 5 grafiği oynar, kişi başı tek hak. "Bugün" tablosu ve "Tüm zamanlar" (günlüklerin toplam getirisi) tablosu.
   - Kurallar sunucuda (Supabase) çalışır. Gelecekteki mumlar tarayıcıya hiç gelmez, bu yüzden skor hilesi yapılamaz.
-- **Misafirler** giriş yapmadan serbest oynayabilir; skor sadece kendi tarayıcılarında tutulur.
+- **🎲 Pratik:** rastgele grafikler, sınırsız deneme, giriş gerekmez. Tamamen tarayıcıda çalışır; skor sadece o tarayıcıda tutulur.
+- **İleri sarma:** mum mum, +5, +20, +1 gün veya bölüm sonuna kadar. Pozisyon kapanırsa o mumda durur.
+- **Gizlilik:** [gizlilik.html](gizlilik.html) (KVKK). Oyuncular "Hesabımı sil" ile tüm verilerini silebilir.
 - Supabase ayarlanmamışsa (`js/config.js` boş) oyun tamamen yerel modda çalışır.
 
 ## Çalıştırma

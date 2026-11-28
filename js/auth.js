@@ -31,8 +31,19 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   const c = await client();
-  // "local": bu cihazdaki oturumu kapat (ağ hatasında bile kesin çıkış yapılır)
-  await c?.auth.signOut({ scope: "local" });
+  try {
+    // "local": sadece bu cihazdaki oturumu kapat
+    await c?.auth.signOut({ scope: "local" });
+  } catch {
+    /* aşağıda yine de temizlenir */
+  }
+  // Kütüphane çıkışı sunucuya bildiremezse (ağ hatası, silinmiş hesap) oturumu yerelde bırakabiliyor;
+  // kesin çıkış için kayıtlı oturumu elle de sil.
+  try {
+    for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k);
+  } catch {
+    /* depolama erişilemiyor */
+  }
 }
 
 export async function onAuthChange(cb) {

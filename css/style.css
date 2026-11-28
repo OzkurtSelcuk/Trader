@@ -233,6 +233,7 @@ aside::-webkit-scrollbar-thumb:hover { background: #4b5568; }
 .small { font-size: 12px; }
 
 .disclaimer { color: var(--muted); font-size: 12px; margin: 4px 0 0; flex: none; }
+.disclaimer a { color: var(--muted); }
 
 /* Coin seçici */
 .picker-wrap { position: relative; }
