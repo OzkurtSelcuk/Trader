@@ -54,21 +54,54 @@ function drawAll() {
 }
 
 // ---- Analiz paneli ----
-const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
-
 function renderAnalysis() {
   const { signals, summary } = analyze(state.candles);
 
   $("summary").className = `summary ${summary.tone}`;
-  $("summary").innerHTML = `<h2>${esc(summary.title)}</h2><p>${esc(summary.text)}</p>`;
+  setText($("summary").querySelector("h2"), summary.title);
+  setText($("summary").querySelector("p"), summary.text);
 
-  $("signals").innerHTML = signals.map((s) => `
-    <div class="card ${s.tone}">
-      <div class="card-head"><span class="card-name">${esc(s.name)}</span><span class="card-value">${esc(s.value)}</span></div>
-      <h3>${esc(s.title)}</h3>
-      <p>${esc(s.text)}</p>
-      <details><summary>Bu gösterge nedir?</summary>${esc(s.info)}</details>
-    </div>`).join("");
+  // Kartları bir kez oluştur, sonra sadece içindeki yazıları güncelle.
+  // Her seferinde baştan çizmek, kullanıcının açtığı "Bu gösterge nedir?"
+  // bölümünü kapatıyor ve okurken metin kayboluyordu.
+  const box = $("signals");
+  if (box.children.length !== signals.length) {
+    box.innerHTML = signals.map(() => `
+      <div class="card">
+        <div class="card-head"><span class="card-name"></span><span class="card-value"></span></div>
+        <h3></h3>
+        <p class="card-text"></p>
+        <details><summary>Bu gösterge nedir?</summary><div class="card-info"></div></details>
+      </div>`).join("");
+  }
+  signals.forEach((s, i) => {
+    const card = box.children[i];
+    card.className = `card ${s.tone}`;
+    setText(card.querySelector(".card-name"), s.name);
+    setText(card.querySelector(".card-value"), s.value);
+    setText(card.querySelector("h3"), s.title);
+    setText(card.querySelector(".card-text"), s.text);
+    setText(card.querySelector(".card-info"), s.info);
+  });
+}
+
+// Yalnızca metin değiştiyse DOM'a dokun (gereksiz yeniden çizim olmasın)
+function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+// Parite/aralık değişince grafiği yeni veriye göre sıfırla:
+// fiyat eksenini otomatik ölçeğe döndür, son ~120 mumu göster,
+// ondalık hassasiyeti fiyata göre ayarla (DOGE gibi ucuz coinler için).
+function resetView() {
+  const c = state.candles;
+  const price = c[c.length - 1].close;
+  const precision = price >= 1000 ? 2 : price >= 1 ? 4 : price >= 0.01 ? 5 : 8;
+  const priceFormat = { type: "price", precision, minMove: 1 / 10 ** precision };
+  [candleSeries, ema20Series, ema50Series, bbUpper, bbLower].forEach((s) => s.applyOptions({ priceFormat }));
+
+  chart.priceScale("right").applyOptions({ autoScale: true });
+  chart.timeScale().setVisibleLogicalRange({ from: c.length - 120, to: c.length + 5 });
 }
 
 function renderPrice() {
@@ -112,7 +145,7 @@ function onLiveCandle(candle, isClosed) {
     analysisTimer = setTimeout(() => {
       analysisTimer = null;
       const closes = state.candles.map((x) => x.close);
-      const t = candle.time;
+      const t = state.candles[state.candles.length - 1].time;
       ema20Series.update({ time: t, value: ema(closes, 20).at(-1) });
       ema50Series.update({ time: t, value: ema(closes, 50).at(-1) });
       const bb = bollinger(closes, 20, 2);
@@ -129,6 +162,8 @@ let loadId = 0;
 async function load() {
   const id = ++loadId;
   state.unsubscribe?.();
+  clearTimeout(analysisTimer); // önceki pariteden kalan bekleyen güncellemeyi iptal et
+  analysisTimer = null;
   $("live").classList.remove("on");
   $("error").hidden = true;
 
@@ -137,7 +172,7 @@ async function load() {
     if (id !== loadId) return; // bu arada başka coin seçildiyse eski sonucu at
     state.candles = candles;
     drawAll();
-    chart.timeScale().fitContent();
+    resetView();
     renderPrice();
     renderAnalysis();
     state.unsubscribe = subscribeCandles(state.symbol, state.interval, onLiveCandle);

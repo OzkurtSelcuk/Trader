@@ -5,7 +5,12 @@
 import { rsi, macd, bollinger, ema, sma } from "./indicators.js";
 
 const last = (arr, back = 0) => arr[arr.length - 1 - back];
-const fmt = (n, d = 2) => (n == null ? "-" : n.toLocaleString("tr-TR", { maximumFractionDigits: d }));
+// 1'den küçük sayılarda (DOGE gibi) ondalıkları kesmemek için anlamlı basamak kullan
+const fmt = (n, d = 2) => {
+  if (n == null) return "-";
+  if (Math.abs(n) < 1 && n !== 0) return n.toLocaleString("tr-TR", { maximumSignificantDigits: 4 });
+  return n.toLocaleString("tr-TR", { maximumFractionDigits: d });
+};
 
 export function analyze(candles) {
   const closes = candles.map((c) => c.close);
@@ -103,13 +108,14 @@ function bollingerSignal(closes, price) {
 }
 
 function volumeSignal(volumes, closes) {
-  const avg = last(sma(volumes, 20));
-  const v = last(volumes);
+  // Son mum henüz kapanmadığı için hacmi eksik; son KAPANMIŞ mumu, ondan önceki 20 mumun ortalamasıyla karşılaştır
+  const avg = last(sma(volumes.slice(0, -1), 20), 1);
+  const v = last(volumes, 1);
   const ratio = v / avg;
-  const up = last(closes) >= last(closes, 1);
+  const up = last(closes, 1) >= last(closes, 2);
   const base = {
     name: "Hacim",
-    value: `${fmt(ratio, 1)}x ort.`,
+    value: `${ratio.toFixed(1).replace(".", ",")}x ort.`,
     info: "Hacim, işlem miktarıdır. Yüksek hacimli hareketler daha güvenilirdir; düşük hacimli hareketler kolay tersine dönebilir.",
   };
   if (ratio >= 1.5)

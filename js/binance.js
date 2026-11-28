@@ -23,6 +23,7 @@ export function subscribeCandles(symbol, interval, onCandle) {
   const connect = () => {
     ws = new WebSocket(`${WS}/${symbol.toLowerCase()}@kline_${interval}`);
     ws.onmessage = (e) => {
+      if (closedByUser) return; // kapatılırken gelen eski mesajları yok say
       const k = JSON.parse(e.data).k;
       onCandle(
         {
