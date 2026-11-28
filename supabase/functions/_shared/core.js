@@ -25,10 +25,13 @@ export function rename(s, name) {
   return s.name;
 }
 
-export function newGame(name) {
+// mode: "free" (serbest, rastgele grafikler) veya "daily" (günün meydan okuması; date = "YYYY-MM-DD")
+export function newGame(name, { mode = "free", date = null } = {}) {
   return {
     v: 1,
     name,
+    mode,
+    date,
     round: 0,
     rounds: ROUNDS,
     startBalance: START_BALANCE,
@@ -187,6 +190,8 @@ function endRound(s, cs, events) {
 // (bölüm bitince summary.reveal ile açıklanır).
 function view(s, from, events, cs = candlesOf(s)) {
   return {
+    mode: s.mode ?? "free",
+    date: s.date ?? null,
     status: s.status,
     round: s.round,
     rounds: s.rounds,

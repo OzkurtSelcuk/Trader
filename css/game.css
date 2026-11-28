@@ -90,6 +90,20 @@ button.short { background: rgba(239,68,68,.15); border-color: var(--bear); color
 .modal ul.rules b { color: var(--text); }
 .modal input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; color: var(--text); margin: 6px 0 12px; }
 .modal .big { margin-top: 8px; }
+.modal .center { text-align: center; }
+.modal button.google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border-color: #fff; }
+.modal button.google .g { font-weight: 700; color: #4285f4; font-size: 18px; }
+.modal details.guest { margin: 8px 0 4px; color: var(--muted); }
+.modal details.guest summary { cursor: pointer; font-size: 13px; }
+.mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.mode-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; }
+.mode-card.daily { border-color: var(--accent); }
+.mode-card h3 { margin: 0 0 4px; font-size: 15px; }
+.mode-card p { font-size: 13px; flex: 1; }
+.mode-card .done { color: var(--text); }
+.board-tabs { display: flex; gap: 4px; margin: 6px 0; }
+.board-tabs button { flex: 1; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; color: var(--muted); font-size: 13px; }
+.board-tabs button.active { color: var(--text); border-bottom-color: var(--accent) !important; }
 .modal .mode { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
 .modal .mode.online { border-color: var(--bull); color: var(--bull); }
 .reveal { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
@@ -108,4 +122,5 @@ button.short { background: rgba(239,68,68,.15); border-color: var(--bear); color
 
 @media (max-width: 900px) {
   .stat-grid { grid-template-columns: 1fr 1fr; }
+  .mode-cards { grid-template-columns: 1fr; }
 }

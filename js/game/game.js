@@ -2,12 +2,15 @@
 // çalışır; bu dosya sadece gelen görünümü (view) çizer ve kullanıcının isteklerini iletir.
 
 import { unrealized, MAINTENANCE_RATE } from "../../supabase/functions/_shared/engine.js";
-import { createBackend } from "./backend.js";
+import { localBackend, remoteBackend, onlineAvailable } from "./backend.js";
+import { getSession, signInWithGoogle, signOut } from "../auth.js";
 import { ema, bollinger } from "../indicators.js";
 import { analyze } from "../signals.js";
 import { load, save } from "../storage.js";
 
-const backend = createBackend();
+const local = localBackend();
+const remote = onlineAvailable ? remoteBackend() : null;
+let backend = local; // oynanan oyunun backend'i (misafir: yerel, giriş yapmış: sunucu)
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -29,6 +32,8 @@ function parseNum(v) {
 
 const ui = {
   name: load("tredar.game.name", ""),
+  session: null,    // Google oturumu (giriş yapılmışsa)
+  me: null,         // sunucudaki profil + bugünkü meydan okuma durumu
   v: null,          // sunucudan/yerelden gelen son görünüm
   candles: [],      // şu ana kadar açılmış mumlar
   posLines: [],
@@ -149,7 +154,8 @@ function applyView(v) {
   for (const t of v.events) tradeToast(t);
   if (v.fresh) setDefaultMargin();
   render();
-  if (v.status !== "playing" && prevStatus === "playing") {
+  // Bölüm bitti (ya da bölüm arasında bırakılmış bir oyuna geri dönüldü)
+  if (v.status !== "playing" && (prevStatus === "playing" || v.fresh)) {
     stopPlay();
     showRoundEnd(v);
   }
@@ -171,6 +177,7 @@ const equity = () => ui.v.balance + (ui.v.position ? unrealized(ui.v.position, p
 function render() {
   const v = ui.v;
   if (!v) return;
+  $("modeChip").textContent = v.mode === "daily" ? "📅 Günün meydan okuması" : backend.online ? "🎲 Serbest" : "🎲 Serbest (yerel)";
   $("round").textContent = v.round;
   $("rounds").textContent = v.rounds;
   $("left").textContent = v.left;
@@ -354,15 +361,21 @@ function showModal(html) {
 }
 const hideModal = () => ($("overlay").hidden = true);
 
-async function startGame() {
-  showModal(`<h2>Bölüm 1/5</h2><p>Gizli bir grafik hazırlanıyor…</p>`);
+// mode: "daily" | "free". resumeId verilirse yarım kalan oyuna dönülür.
+// Giriş yapılmışsa oyun sunucuda, yapılmamışsa (misafir) tarayıcıda oynanır.
+async function startGame(mode = "free", resumeId = null) {
+  backend = ui.session && remote ? remote : local;
+  showModal(`<h2>${mode === "daily" ? "📅 Günün meydan okuması" : "🎲 Serbest oyun"}</h2><p>Gizli bir grafik hazırlanıyor…</p>`);
   try {
     ui.v = null;
-    applyView(await backend.start(ui.name));
-    hideModal();
+    const v = resumeId ? await backend.resume(resumeId) : await backend.start(mode, ui.name);
+    if (v.status === "playing") hideModal();
+    applyView(v); // bölüm arasında bırakılmışsa bölüm sonu penceresini kendisi açar
   } catch (err) {
-    showModal(`<h2>Bir sorun oldu</h2><p>${esc(err.message)}</p><button class="big" id="retry">Tekrar dene</button>`);
-    $("retry").onclick = startGame;
+    showModal(`<h2>Bir sorun oldu</h2><p>${esc(err.message)}</p>
+      <div class="row-btns"><button id="home">Ana ekran</button><button class="big" id="retry">Tekrar dene</button></div>`);
+    $("retry").onclick = () => startGame(mode, resumeId);
+    $("home").onclick = showStart;
   }
 }
 
@@ -413,20 +426,25 @@ function roundComment(s, marketChg) {
 
 async function showFinal(v) {
   const f = v.final;
+  const board = !backend.online ? "local" : v.mode === "daily" ? "daily" : "alltime";
+  const rankLabel = { local: "Sıran", daily: "Bugünkü sıran", alltime: "Tüm zamanlar sıran" }[board];
   showModal(`
     <h2>${f.bankrupt ? "Oyun bitti: iflas 💥" : "Oyun bitti! 🏁"}</h2>
     <div class="stat-grid">
       <div class="stat"><span>Son varlık</span><b>${usd(f.score)}</b></div>
       <div class="stat"><span>Getiri</span><b class="${f.ret >= 0 ? "up" : "down"}">${pct(f.ret)}</b></div>
-      <div class="stat"><span>Sıran</span><b>${f.rank ? `${f.rank}.` : "-"}</b></div>
+      <div class="stat"><span>${rankLabel}</span><b>${f.rank ? `${f.rank}.` : "-"}</b></div>
     </div>
     ${f.best && f.best.pnl > 0 ? `<p>En iyi bölümün: ${esc(f.best.symbol.replace("USDT", ""))} (${usd(f.best.pnl)})</p>` : ""}
+    ${v.mode === "daily" ? `<p>Yarın yeni bir meydan okuma gelecek. Bu arada serbest oyunda pratik yapabilirsin.</p>` : ""}
+    ${!backend.online && remote ? `<p class="mode">Misafir olarak oynadın; skorun sadece bu tarayıcıda. Google ile giriş yaparsan herkesle yarışabilirsin.</p>` : ""}
     <h3>🏆 Lider tablosu</h3>
-    ${await boardHtml(f.rank)}
+    ${boardTabsHtml()}
     <button class="link-btn" id="renameFinal">✎ Tablodaki adını değiştir (${esc(ui.name)})</button>
-    <button class="big" id="again">Tekrar oyna</button>`);
+    <button class="big" id="again">Ana ekrana dön</button>`);
   $("again").onclick = showStart;
   $("renameFinal").onclick = () => showRename(() => showFinal(v));
+  wireBoardTabs(board, f.rank);
 }
 
 // Ad değiştirme penceresi. onDone verilirse kapanınca o ekrana döner, yoksa oyuna döner.
@@ -434,7 +452,7 @@ function showRename(onDone) {
   stopPlay();
   showModal(`
     <h2>Oyuncu adı</h2>
-    <p>Yeni adın bu oyunun skoruna da yazılır.</p>
+    <p>${ui.session && remote ? "Yeni adın lider tablolarındaki tüm skorlarında görünür." : "Yeni adın bu oyunun skoruna da yazılır."}</p>
     <input id="renameInput" maxlength="20" value="${esc(ui.name)}" />
     <div class="row-btns">
       <button id="renameCancel">İptal</button>
@@ -447,7 +465,7 @@ function showRename(onDone) {
   const saveName = async () => {
     $("renameSave").disabled = true;
     try {
-      ui.name = await backend.rename(input.value);
+      ui.name = await (ui.session && remote ? remote : local).rename(input.value);
       save("tredar.game.name", ui.name);
       renderPlayer();
       toast("Ad güncellendi", ui.name, "up");
@@ -469,14 +487,34 @@ function renderPlayer() {
   $("playerName").textContent = ui.name || "Anonim";
 }
 
-async function boardHtml(highlightRank = 0) {
+// Lider tablosu: "daily" (bugün), "alltime" (serbest oyunda herkesin en iyisi), "local" (bu tarayıcı)
+function boardTabsHtml() {
+  const tabs = remote
+    ? `<button data-board="daily">📅 Bugün</button><button data-board="alltime">🏆 Tüm zamanlar</button><button data-board="local">💻 Bu tarayıcı</button>`
+    : `<button data-board="local">💻 Bu tarayıcı</button>`;
+  return `<div class="board-tabs">${tabs}</div><div id="board"><p class="muted">Yükleniyor…</p></div>`;
+}
+
+function wireBoardTabs(initial, highlightRank = 0) {
+  const tabs = document.querySelectorAll(".board-tabs button");
+  const show = async (board) => {
+    tabs.forEach((b) => b.classList.toggle("active", b.dataset.board === board));
+    $("board").innerHTML = `<p class="muted">Yükleniyor…</p>`;
+    const html = await boardHtml(board, board === initial ? highlightRank : 0);
+    if ($("board")) $("board").innerHTML = html;
+  };
+  tabs.forEach((b) => (b.onclick = () => show(b.dataset.board)));
+  show(remote ? initial : "local");
+}
+
+async function boardHtml(board, highlightRank = 0) {
   let top;
   try {
-    top = await backend.top(10);
+    top = board === "local" ? await local.top(board, 10) : await remote.top(board, 10);
   } catch (err) {
     return `<p>Lider tablosu alınamadı: ${esc(err.message)}</p>`;
   }
-  if (!top.length) return `<p>Henüz skor yok. İlk sen ol!</p>`;
+  if (!top.length) return `<p>${board === "daily" ? "Bugün henüz kimse bitirmedi. İlk sen ol!" : "Henüz skor yok. İlk sen ol!"}</p>`;
   const medal = ["🥇", "🥈", "🥉"];
   return `<table class="board">
     <thead><tr><th></th><th>Oyuncu</th><th>Varlık</th><th>Getiri</th></tr></thead>
@@ -489,39 +527,117 @@ async function boardHtml(highlightRank = 0) {
       </tr>`).join("")}</tbody></table>`;
 }
 
-async function showStart() {
-  stopPlay();
-  const mode = backend.online
-    ? `<p class="mode online">🌍 Çevrimiçi: skorun herkesin gördüğü lider tablosuna yazılır.</p>`
-    : `<p class="mode">💻 Yerel mod: skorlar sadece bu tarayıcıda tutulur.</p>`;
-  showModal(`
-    <h2>🎮 Tredar Oyun</h2>
-    <p>Gerçek geçmiş grafiklerde sanal parayla işlem yap. Hangi coin, hangi tarih? Bilmiyorsun, sadece grafiği okuyacaksın.</p>
-    <ul class="rules">
-      <li><b>$10.000</b> sanal parayla başlarsın.</li>
-      <li><b>5 bölüm</b> var. Her bölümde rastgele bir coinin rastgele bir dönemi gelir ve <b>100 mum</b> oynarsın.</li>
-      <li>Long (yükseliş) veya Short (düşüş) aç, <b>1x–50x kaldıraç</b> seç, stop ve hedef koy.</li>
-      <li>Fiyatlar endekse çevrilir (başlangıç = 100), tarih gizlenir. Böylece kimse hile yapamaz.</li>
-      <li>Bölüm sonunda coin ve tarih açıklanır. Bakiyen sonraki bölüme taşınır.</li>
-      <li>Tasfiye olursan teminatın gider. Paran biterse oyun biter.</li>
-    </ul>
-    ${mode}
-    <label class="muted small" for="nick">Oyuncu adın</label>
-    <input id="nick" maxlength="20" placeholder="ör. BoğaAvcısı" value="${esc(ui.name)}" />
-    <button class="big" id="start">Oyuna başla ▶</button>
-    <h3>🏆 Lider tablosu</h3>
-    <div id="board"><p class="muted">Yükleniyor…</p></div>`);
-  $("nick").focus();
+const RULES = `
+  <ul class="rules">
+    <li><b>$10.000</b> sanal parayla başlarsın. <b>5 bölüm</b> var, her bölümde <b>100 mum</b> oynarsın.</li>
+    <li>Long (yükseliş) veya Short (düşüş) aç, <b>1x–50x kaldıraç</b> seç, stop ve hedef koy.</li>
+    <li>Fiyatlar endekse çevrilir (başlangıç = 100), coin ve tarih gizlenir. Bölüm sonunda açıklanır.</li>
+    <li>Tasfiye olursan teminatın gider. Paran biterse oyun biter.</li>
+  </ul>`;
+
+// Misafir (giriş yapmadan, yerel) oyun formu
+const guestForm = () => `
+  <label class="muted small" for="nick">Oyuncu adın</label>
+  <input id="nick" maxlength="20" placeholder="ör. BoğaAvcısı" value="${esc(ui.name)}" />
+  <button class="big" id="guestStart">${remote ? "Misafir olarak oyna" : "Oyuna başla ▶"}</button>`;
+
+function wireGuestForm() {
   const go = () => {
     ui.name = $("nick").value.trim().slice(0, 20) || "Anonim";
     save("tredar.game.name", ui.name);
     renderPlayer();
-    startGame();
+    startGame("free");
   };
-  $("start").onclick = go;
+  $("guestStart").onclick = go;
   $("nick").onkeydown = (e) => e.key === "Enter" && go();
-  const board = await boardHtml();
-  if ($("board")) $("board").innerHTML = board;
+}
+
+function dailyCard() {
+  const d = ui.me?.daily;
+  let action;
+  if (!d) action = `<p class="muted small">Durum alınamadı.</p>`;
+  else if (d.status === "finished")
+    action = `<p class="done">✅ Bugünü bitirdin: <b>${usd(d.score)}</b> (${pct(d.ret)}) · <b>${d.rank}.</b> sıra<br><span class="muted small">Yeni meydan okuma yarın 00:00'da.</span></p>`;
+  else if (d.status === "playing") action = `<button class="big" id="daily">Devam et (Bölüm ${d.round}/5) ▶</button>`;
+  else action = `<button class="big" id="daily">Bugünü oyna ▶</button>`;
+  return `
+    <div class="mode-card daily">
+      <h3>📅 Günün meydan okuması</h3>
+      <p>Bugün herkes aynı 5 grafiği oynuyor. <b>Tek hakkın var</b>, en iyiler "Bugün" tablosunda.</p>
+      ${action}
+    </div>`;
+}
+
+async function showStart() {
+  stopPlay();
+  showModal(`<h2>🎮 Tredar Oyun</h2><p>Yükleniyor…</p>`);
+  let meError = null;
+  if (remote) {
+    ui.session = await getSession().catch(() => null);
+    // Google'dan dönüşte adres çubuğundaki giriş kodunu temizle
+    if (location.search.includes("code=")) history.replaceState(null, "", location.pathname);
+    if (ui.session) {
+      try {
+        ui.me = await remote.me();
+        ui.name = ui.me.nickname;
+        renderPlayer();
+      } catch (err) {
+        meError = err.message;
+      }
+    }
+  }
+
+  let body;
+  if (!remote) {
+    // Supabase ayarlı değil: sadece yerel oyun
+    body = `<p class="mode">💻 Yerel mod: skorlar sadece bu tarayıcıda tutulur.</p>${guestForm()}`;
+  } else if (!ui.session) {
+    body = `
+      <button class="big google" id="google"><span class="g">G</span> Google ile giriş yap ve yarış</button>
+      <p class="muted small center">Günün meydan okumasına katılmak ve lider tablolarına girmek için giriş gerekir.</p>
+      <details class="guest"><summary>Giriş yapmadan misafir olarak oyna</summary>
+        <p class="muted small">Serbest oyun oynarsın; skorun sadece bu tarayıcıda kalır.</p>
+        ${guestForm()}
+      </details>`;
+  } else {
+    body = `
+      <p class="mode online">👋 Merhaba <b>${esc(ui.name)}</b> <button class="link-btn" id="logout">Çıkış yap</button></p>
+      ${meError ? `<p class="down">${esc(meError)}</p>` : ""}
+      <div class="mode-cards">
+        ${dailyCard()}
+        <div class="mode-card">
+          <h3>🎲 Serbest oyun</h3>
+          <p>Rastgele grafikler, sınırsız deneme. En iyi skorun "Tüm zamanlar" tablosuna girer.</p>
+          <button class="big" id="free">Serbest oyna ▶</button>
+        </div>
+      </div>`;
+  }
+
+  showModal(`
+    <h2>🎮 Tredar Oyun</h2>
+    <p>Gerçek geçmiş grafiklerde sanal parayla işlem yap. Hangi coin, hangi tarih? Bilmiyorsun, sadece grafiği okuyacaksın.</p>
+    ${RULES}
+    ${body}
+    <h3>🏆 Lider tablosu</h3>
+    ${boardTabsHtml()}`);
+
+  if ($("guestStart")) wireGuestForm();
+  if ($("google")) $("google").onclick = async () => {
+    try {
+      await signInWithGoogle(); // Google sayfasına yönlendirir
+    } catch (err) {
+      toast("Giriş başlatılamadı", err.message, "down");
+    }
+  };
+  if ($("logout")) $("logout").onclick = async () => {
+    await signOut();
+    ui.session = null;
+    ui.me = null;
+    showStart();
+  };
+  if ($("daily")) $("daily").onclick = () => startGame("daily", ui.me?.daily?.status === "playing" ? ui.me.daily.gameId : null);
+  if ($("free")) $("free").onclick = () => startGame("free");
+  wireBoardTabs(remote ? "daily" : "local");
 }
 
 // ---------------- Olaylar ----------------

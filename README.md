@@ -6,6 +6,9 @@ ve sonucu "Aşırı alım bölgesi, geri çekilme ihtimali artıyor" gibi anlaş
 
 > Yatırım tavsiyesi değildir.
 
+🌐 **Canlı:** https://ozkurtselcuk.github.io/Trader/ · 🎮 **Oyun:** https://ozkurtselcuk.github.io/Trader/game.html
+(Yayına alma ve Google girişi kurulumu: [docs/CANLIYA-ALMA.md](docs/CANLIYA-ALMA.md))
+
 ## Özellikler
 
 - **Sade dilde gösterge kartları:** RSI, MACD, trend (EMA), Bollinger, hacim, destek/direnç ve genel görünüm
@@ -23,9 +26,12 @@ Gerçek geçmiş grafiklerde sanal parayla kaldıraçlı işlem oyunu.
 - $10.000 sanal parayla başlanır, **5 bölüm** oynanır. Her bölümde rastgele bir coinin rastgele bir dönemi gelir ve **100 mum** ilerlenir.
 - Long / Short, 1x–50x kaldıraç, stop ve hedef. Tasfiye, işlem ücreti ve fiyat boşlukları (gap) gerçekçi şekilde hesaplanır.
 - **Hile önleme:** fiyatlar endekse çevrilir (başlangıç = 100), tarih ekseni ve coin adı gizlenir, zaman damgaları sahte değerlerle değiştirilir. Coin ve tarih bölüm sonunda açıklanır.
-- Oyun sonunda skor lider tablosuna yazılır.
-  - **Yerel mod** (varsayılan): tablo bu tarayıcıda tutulur.
-  - **Çevrimiçi mod:** Supabase bağlanınca herkes ortak tabloyu görür. Kurallar sunucuda çalışır, gelecekteki mumlar tarayıcıya gelmez, bu yüzden skor hilesi yapılamaz. Kurulum: [docs/SUPABASE.md](docs/SUPABASE.md)
+- **Google ile giriş** yapan oyuncular yarışır:
+  - **📅 Günün meydan okuması:** her gün herkes aynı 5 grafiği oynar, kişi başı tek hak, "Bugün" tablosu.
+  - **🎲 Serbest oyun:** rastgele grafikler, sınırsız deneme. Her oyuncunun en iyi skoru "Tüm zamanlar" tablosunda.
+  - Kurallar sunucuda (Supabase) çalışır. Gelecekteki mumlar tarayıcıya hiç gelmez, bu yüzden skor hilesi yapılamaz.
+- **Misafirler** giriş yapmadan serbest oynayabilir; skor sadece kendi tarayıcılarında tutulur.
+- Supabase ayarlanmamışsa (`js/config.js` boş) oyun tamamen yerel modda çalışır.
 
 ## Çalıştırma
 
@@ -63,6 +69,7 @@ Geçmiş mumlar REST ile, canlı fiyat WebSocket ile gelir.
 | `supabase/functions/tredar-game/index.ts` | Oyun sunucusu (Supabase Edge Function) |
 | `supabase/migrations/` | Veritabanı tabloları |
 | `js/config.js` | Supabase bağlantı bilgileri (boşsa yerel mod) |
+| `js/auth.js` | Google ile giriş (Supabase Auth) |
 | `js/game/backend.js` | Oyun: yerel / çevrimiçi mod seçimi |
 | `js/game/leaderboard.js` | Oyun: yerel lider tablosu |
 | `js/game/game.js` | Oyun: arayüz |

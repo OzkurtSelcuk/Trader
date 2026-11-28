@@ -28,8 +28,6 @@ const INTERVALS = [
 export const HISTORY = 200; // başta gösterilen geçmiş mum sayısı
 export const PLAY = 100;    // bölüm başına oynanacak mum sayısı (sınır)
 
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
 async function klines(path) {
   let lastErr;
   for (const host of HOSTS) {
@@ -44,21 +42,53 @@ async function klines(path) {
   throw lastErr;
 }
 
+// Tohumlu rastgele sayı üreteci: aynı tohum her zaman aynı sırayı verir.
+// Günün meydan okumasında herkese aynı grafiklerin gelmesi bununla sağlanır.
+export function seededRandom(seedText) {
+  let h = 1779033703 ^ seedText.length;
+  for (let i = 0; i < seedText.length; i++) {
+    h = Math.imul(h ^ seedText.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  let a = h >>> 0;
+  return () => {
+    // mulberry32
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Günün meydan okuması için bölüm: tarih + bölüm numarasından türetilir, herkes için aynıdır.
+// "Bugün" yerine meydan okuma tarihi referans alınır ki gün içinde değişmesin.
+export function dealDailyRound(date, round, exclude = []) {
+  return dealRandomRound(exclude, {
+    rng: seededRandom(`tredar-daily:${date}:${round}`),
+    now: Date.parse(`${date}T00:00:00Z`),
+    strict: true,
+  });
+}
+
 // Döner: { symbol, code, secs, label, real: [[zaman, açılış, yüksek, düşük, kapanış, hacim], ...] }
-export async function dealRandomRound(exclude = []) {
+// strict: ağ hatasında başka grafiğe geçme, hata ver (günlükte herkes aynı grafiği almalı)
+export async function dealRandomRound(exclude = [], { rng = Math.random, now = Date.now(), strict = false } = {}) {
   const total = HISTORY + PLAY;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  const pickR = (arr) => arr[Math.floor(rng() * arr.length)];
+  for (let attempt = 0; attempt < 8; attempt++) {
     const pool = POOL.filter((c) => !exclude.includes(c.symbol));
-    const coin = pick(pool.length ? pool : POOL);
-    const iv = pick(INTERVALS);
+    const coin = pickR(pool.length ? pool : POOL);
+    const iv = pickR(INTERVALS);
     const from = Date.parse(coin.since);
-    const to = Date.now() - (total * iv.secs + 30 * 86400) * 1000; // son 30 günü verme (çok tanıdık olur)
-    const start = Math.floor(from + Math.random() * (to - from));
+    const to = now - (total * iv.secs + 30 * 86400) * 1000; // son 30 günü verme (çok tanıdık olur)
+    const start = Math.floor(from + rng() * (to - from));
 
     let rows;
     try {
       rows = await klines(`/api/v3/klines?symbol=${coin.symbol}&interval=${iv.code}&startTime=${start}&limit=${total}`);
-    } catch {
+    } catch (e) {
+      if (strict) throw new Error("Grafik verisi alınamadı, biraz sonra tekrar dene.");
       continue;
     }
     if (!Array.isArray(rows) || rows.length < total) continue;
