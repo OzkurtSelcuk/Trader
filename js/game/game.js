@@ -745,7 +745,7 @@ async function showStart() {
     ${body}
     <h3>🏆 Lider tablosu</h3>
     ${boardTabsHtml()}
-    <p class="muted small center footer-links"><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik ve KVKK</a> · Yatırım tavsiyesi değildir.</p>`);
+    <p class="muted small center footer-links"><a href="../gizlilik/" target="_blank" rel="noopener">Gizlilik ve KVKK</a> · Yatırım tavsiyesi değildir.</p>`);
   if ($("deleteAcc")) $("deleteAcc").onclick = showDeleteAccount;
 
   if ($("guestStart")) wireGuestForm();

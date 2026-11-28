@@ -21,7 +21,7 @@ Hepsi ücretsiz. Toplam süre yaklaşık 20-30 dakika. Adımları **sırayla** y
 2. **Source:** "Deploy from a branch". **Branch:** `main`, klasör `/ (root)`. Sonra **Save** de.
 3. 1-2 dakika bekle. Sayfanın üstünde adres görünür: `https://ozkurtselcuk.github.io/Trader/`
    - Analiz aracı: `.../Trader/`
-   - Oyun: `.../Trader/game.html`
+   - Oyun: `.../Trader/oyun/`
 
 Bu noktada site yayında, oyun misafir modda çalışır. Aşağıdaki adımlar giriş ve ortak tabloyu açar.
 
@@ -56,7 +56,7 @@ Hangilerini açtıysan `js/config.js` içindeki `AUTH_PROVIDERS` listesine yaz (
 2. **APIs & Services → OAuth consent screen** (yeni arayüzde **Google Auth Platform**) sayfasını aç:
    - App name: `Tredar`, support email: kendi e-postan
    - Audience: **External**
-   - Privacy policy link: `https://ozkurtselcuk.github.io/Trader/gizlilik.html`
+   - Privacy policy link: `https://ozkurtselcuk.github.io/Trader/gizlilik/`
    - Application home page: `https://ozkurtselcuk.github.io/Trader/`
    - Kaydet. Sonra **Audience** bölümünde **Publish app** de.
      ⚠ Bunu yapmazsan sadece "test kullanıcısı" olarak eklediğin kişiler giriş yapabilir.
@@ -72,7 +72,7 @@ Hangilerini açtıysan `js/config.js` içindeki `AUTH_PROVIDERS` listesine yaz (
 ### C2. Supabase tarafı
 1. **Authentication → Sign In / Providers → Google** sayfasını aç: **Enable** et, Client ID ve Client secret'ı yapıştır, **Save** de. (Sadece Google kullanıyorsan.)
 2. **Authentication → URL Configuration** sayfasında:
-   - **Site URL:** `https://ozkurtselcuk.github.io/Trader/game.html`
+   - **Site URL:** `https://ozkurtselcuk.github.io/Trader/oyun/`
    - **Redirect URLs** listesine ekle:
      - `https://ozkurtselcuk.github.io/Trader/**`
      - `http://localhost:8000/**`
@@ -126,7 +126,7 @@ git commit -m "Connect Supabase"
 git push
 ```
 
-1-2 dakika sonra `https://ozkurtselcuk.github.io/Trader/game.html` adresinde **"Google ile giriş yap ve yarış"** butonu görünür.
+1-2 dakika sonra `https://ozkurtselcuk.github.io/Trader/oyun/` adresinde **"Google ile giriş yap ve yarış"** butonu görünür.
 
 ---
 
@@ -151,5 +151,5 @@ git push
 - **Lider tabloları:** "Bugün" günün meydan okumasındaki skorları gösterir. "Tüm zamanlar" her oyuncunun günlük meydan okumalardaki **toplam getirisini** gösterir (`daily_totals` görünümü). Böylece tek bir şanslı gün değil, istikrar kazanır.
 - **Hile koruması:** Gelecekteki mumlar tarayıcıya hiç gönderilmez. İşlemler ve skor sunucuda hesaplanır. `games` ve `daily_rounds` tablolarına tarayıcıdan erişilemez. `scores` tablosunu herkes okuyabilir ama sadece sunucu yazabilir.
 - **Veritabanı boyutu:** Pratik oyunlar sunucuya hiç yazılmaz. Biten günlük oyunlardan grafik verisi silinir, sadece sonuç kalır. Grafik `daily_rounds` tablosunda günde bir kez saklanır. 2 günden eski yarım oyunlar otomatik silinir.
-- **Gizlilik / KVKK:** `gizlilik.html` sayfası var. Oyuncu "Hesabımı sil" ile hesabını ve tüm verilerini kalıcı olarak silebilir.
+- **Gizlilik / KVKK:** `gizlilik/` sayfası var. Oyuncu "Hesabımı sil" ile hesabını ve tüm verilerini kalıcı olarak silebilir.
 - **Misafirler:** Giriş yapmadan pratik yapılabilir. Kurallar aynıdır, sadece tarayıcıda çalışır ve skor o tarayıcıda kalır.

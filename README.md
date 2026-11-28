@@ -6,7 +6,7 @@ ve sonucu "Aşırı alım bölgesi, geri çekilme ihtimali artıyor" gibi anlaş
 
 > Yatırım tavsiyesi değildir.
 
-🌐 **Canlı:** https://ozkurtselcuk.github.io/Trader/ · 🎮 **Oyun:** https://ozkurtselcuk.github.io/Trader/game.html
+🌐 **Canlı:** https://ozkurtselcuk.github.io/Trader/ · 🎮 **Oyun:** https://ozkurtselcuk.github.io/Trader/oyun/
 (Yayına alma ve Google girişi kurulumu: [docs/CANLIYA-ALMA.md](docs/CANLIYA-ALMA.md))
 
 ## Özellikler
@@ -19,7 +19,7 @@ ve sonucu "Aşırı alım bölgesi, geri çekilme ihtimali artıyor" gibi anlaş
 - **Risk hesaplayıcı:** bakiye ve risk yüzdesine göre pozisyon büyüklüğü, otomatik stop (destek/direnç veya oynaklık), 1:2 ve 1:3 hedefler; grafikte çizgilerle gösterir
 - **Alarmlar:** fiyat seviyesi veya sinyal (RSI, MACD) için tarayıcı bildirimi ve ses. Sayfa açıkken çalışır.
 
-## 🎮 Oyun (`game.html`)
+## 🎮 Oyun (`oyun/`)
 
 Gerçek geçmiş grafiklerde sanal parayla kaldıraçlı işlem oyunu.
 
@@ -31,7 +31,7 @@ Gerçek geçmiş grafiklerde sanal parayla kaldıraçlı işlem oyunu.
   - Kurallar sunucuda (Supabase) çalışır. Gelecekteki mumlar tarayıcıya hiç gelmez, bu yüzden skor hilesi yapılamaz.
 - **🎲 Pratik:** rastgele grafikler, sınırsız deneme, giriş gerekmez. Tamamen tarayıcıda çalışır; skor sadece o tarayıcıda tutulur.
 - **İleri sarma:** mum mum, +5, +20, +1 gün veya bölüm sonuna kadar. Pozisyon kapanırsa o mumda durur.
-- **Gizlilik:** [gizlilik.html](gizlilik.html) (KVKK). Oyuncular "Hesabımı sil" ile tüm verilerini silebilir.
+- **Gizlilik:** [gizlilik/](gizlilik/index.html) (KVKK). Oyuncular "Hesabımı sil" ile tüm verilerini silebilir.
 - Supabase ayarlanmamışsa (`js/config.js` boş) oyun tamamen yerel modda çalışır.
 
 ## Çalıştırma
