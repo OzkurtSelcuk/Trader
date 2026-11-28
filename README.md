@@ -6,6 +6,15 @@ ve sonucu "Aşırı alım bölgesi, geri çekilme ihtimali artıyor" gibi anlaş
 
 > Yatırım tavsiyesi değildir.
 
+## Özellikler
+
+- **Sade dilde gösterge kartları:** RSI, MACD, trend (EMA), Bollinger, hacim, destek/direnç ve genel görünüm
+- **Grafikte sinyal işaretleri:** RSI aşırı alım/satım ve MACD kesişmeleri; üzerine gelince ne olduğunu anlatır
+- **Otomatik destek/direnç çizgileri:** kaç kez test edildikleriyle birlikte
+- **Korku & Açgözlülük Endeksi:** tüm kripto piyasasının genel ruh hali
+- **Coin arama ve favoriler:** Binance'teki tüm USDT pariteleri, hacme göre sıralı
+- **Alarmlar:** fiyat seviyesi veya sinyal (RSI, MACD) için tarayıcı bildirimi ve ses. Sayfa açıkken çalışır.
+
 ## Çalıştırma
 
 Kurulum gerekmez, sadece Python yeterli. Proje klasöründe:
@@ -30,6 +39,12 @@ Geçmiş mumlar REST ile, canlı fiyat WebSocket ile gelir.
 | `js/binance.js` | Binance'ten mum verisi çekme ve canlı akış |
 | `js/indicators.js` | İndikatör hesapları (SMA, EMA, RSI, MACD, Bollinger) |
 | `js/signals.js` | Gösterge değerlerini sade Türkçe yorumlara çevirme |
+| `js/markers.js` | Grafikteki sinyal işaretleri |
+| `js/levels.js` | Destek / direnç seviyesi bulma |
+| `js/feargreed.js` | Korku & Açgözlülük Endeksi ([alternative.me](https://alternative.me/crypto/fear-and-greed-index/)) |
+| `js/picker.js` | Coin arama ve favoriler |
+| `js/alarms.js` | Fiyat ve sinyal alarmları |
+| `js/storage.js` | Tercihleri tarayıcıda saklama |
 | `js/app.js` | Grafik ve arayüz |
 | `css/style.css` | Görünüm |
 

@@ -3,6 +3,7 @@
 // tone: bull = yükseliş yönlü, bear = düşüş yönlü, neutral = belirsiz/nötr
 
 import { rsi, macd, bollinger, ema, sma } from "./indicators.js";
+import { findLevels } from "./levels.js";
 
 const last = (arr, back = 0) => arr[arr.length - 1 - back];
 // 1'den küçük sayılarda (DOGE gibi) ondalıkları kesmemek için anlamlı basamak kullan
@@ -16,6 +17,7 @@ export function analyze(candles) {
   const closes = candles.map((c) => c.close);
   const volumes = candles.map((c) => c.volume);
   const price = last(closes);
+  const levels = findLevels(candles);
 
   const signals = [
     rsiSignal(closes),
@@ -23,9 +25,37 @@ export function analyze(candles) {
     trendSignal(closes, price),
     bollingerSignal(closes, price),
     volumeSignal(volumes, closes),
+    levelSignal(levels, price),
   ];
 
-  return { signals, summary: summarize(signals) };
+  return { signals, summary: summarize(signals), levels };
+}
+
+function levelSignal({ supports, resistances }, price) {
+  const s = supports[0];
+  const r = resistances[0];
+  const dist = (lvl) => (Math.abs(lvl.price - price) / price) * 100;
+  const pct = (n) => `%${n.toFixed(1).replace(".", ",")}`;
+  const base = {
+    name: "Destek / Direnç",
+    value: `${s ? fmt(s.price) : "-"} / ${r ? fmt(r.price) : "-"}`,
+    info: "Destek, fiyatın geçmişte düşerken birkaç kez durup geri döndüğü seviyedir; alıcılar burada devreye girer. Direnç ise yükselirken takıldığı seviyedir; satıcılar burada çıkar. Grafikte kesikli çizgilerle gösterilir. Bir seviye kırılırsa genelde rolü değişir (kırılan direnç desteğe dönüşür).",
+  };
+  const parts = [];
+  if (s) parts.push(`En yakın destek ${fmt(s.price)} (${pct(dist(s))} aşağıda, ${s.touches} kez test edildi).`);
+  else parts.push("Yakında belirgin bir destek yok; fiyat son dönemin dibinde.");
+  if (r) parts.push(`En yakın direnç ${fmt(r.price)} (${pct(dist(r))} yukarıda, ${r.touches} kez test edildi).`);
+  else parts.push("Yakında belirgin bir direnç yok; fiyat son dönemin zirvesinde.");
+  const text = parts.join(" ");
+
+  // İkisi de yakınsa daha yakın olanı öne çıkar
+  const nearS = s && dist(s) < 1;
+  const nearR = r && dist(r) < 1;
+  if (nearS && (!nearR || dist(s) <= dist(r)))
+    return { ...base, tone: "bull", title: "Desteğe çok yakın", text: text + " Destekten tepki gelebilir; kırılırsa düşüş hızlanabilir." };
+  if (nearR)
+    return { ...base, tone: "bear", title: "Dirence çok yakın", text: text + " Dirençte satış gelebilir; kırılırsa yükseliş hızlanabilir." };
+  return { ...base, tone: "neutral", title: "Seviyeler arasında", text };
 }
 
 function rsiSignal(closes) {

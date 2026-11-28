@@ -11,21 +11,17 @@
   <header>
     <h1>Tredar</h1>
     <div class="controls">
-      <select id="symbol" aria-label="Coin">
-        <option value="BTCUSDT">BTC/USDT</option>
-        <option value="ETHUSDT">ETH/USDT</option>
-        <option value="SOLUSDT">SOL/USDT</option>
-        <option value="BNBUSDT">BNB/USDT</option>
-        <option value="XRPUSDT">XRP/USDT</option>
-        <option value="DOGEUSDT">DOGE/USDT</option>
-        <option value="AVAXUSDT">AVAX/USDT</option>
-      </select>
+      <div class="picker-wrap">
+        <button id="pairBtn" class="pair-btn" aria-label="Coin seç">BTC<small>/USDT</small> ▾</button>
+      </div>
       <div id="intervals" class="seg" role="group" aria-label="Zaman aralığı">
         <button data-i="15m">15dk</button>
         <button data-i="1h" class="active">1sa</button>
         <button data-i="4h">4sa</button>
         <button data-i="1d">1G</button>
       </div>
+      <label class="toggle"><input type="checkbox" id="showMarkers" checked /> Sinyal işaretleri</label>
+      <label class="toggle"><input type="checkbox" id="showLevels" checked /> Destek/Direnç</label>
     </div>
     <div class="price">
       <span id="price">-</span>
@@ -36,22 +32,48 @@
 
   <main>
     <section class="chart-wrap">
-      <div id="chart"></div>
+      <div id="chart">
+        <div id="tooltip" class="tooltip" hidden></div>
+      </div>
       <div class="legend">
         <span><i style="background:var(--ema20)"></i>EMA 20</span>
         <span><i style="background:var(--ema50)"></i>EMA 50</span>
         <span><i style="background:var(--bb)"></i>Bollinger</span>
+        <span><i class="dash" style="border-color:var(--bull)"></i>Destek</span>
+        <span><i class="dash" style="border-color:var(--bear)"></i>Direnç</span>
+        <span class="hint">Oklu işaretlerin üzerine gel: ne olduğunu anlatır</span>
       </div>
     </section>
 
     <aside>
       <div id="summary" class="summary"><h2></h2><p></p></div>
       <div id="signals"></div>
+
+      <div id="fng" class="card neutral">
+        <div class="card-head"><span class="card-name">Korku &amp; Açgözlülük Endeksi</span><span class="card-value" id="fngDelta"></span></div>
+        <h3 id="fngTitle">Yükleniyor…</h3>
+        <div class="fng-bar"><span id="fngMark"></span></div>
+        <p class="card-text" id="fngText"></p>
+        <details><summary>Bu gösterge nedir?</summary><div class="card-info">Tüm kripto piyasasının genel ruh halini 0-100 arasında ölçer (volatilite, hacim, sosyal medya, Bitcoin hakimiyeti gibi verilerden). 0 aşırı korku, 100 aşırı açgözlülük demektir. Tek bir coine değil, bütün piyasaya bakar ve günde bir güncellenir.</div></details>
+      </div>
+
+      <div class="card alarms">
+        <div class="card-head"><span class="card-name">Alarmlar</span></div>
+        <form id="alarmForm">
+          <select name="type" aria-label="Alarm türü"></select>
+          <input name="value" type="text" inputmode="decimal" placeholder="Fiyat" aria-label="Fiyat" />
+          <button type="submit">Alarm kur</button>
+        </form>
+        <p class="muted small">Alarm, açık olan coin <span id="alarmCtx"></span> için kurulur. Sadece bu sayfa açıkken çalışır.</p>
+        <div id="alarmList"></div>
+      </div>
+
       <p class="disclaimer">Bu araç teknik göstergeleri sadeleştirerek açıklar; yatırım tavsiyesi değildir. Göstergeler geçmiş fiyata dayanır ve yanılabilir.</p>
     </aside>
   </main>
 
   <div id="error" class="error" hidden></div>
+  <div id="toasts" class="toasts"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

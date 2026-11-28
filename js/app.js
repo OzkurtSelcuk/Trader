@@ -1,13 +1,22 @@
 import { fetchCandles, subscribeCandles } from "./binance.js";
 import { ema, bollinger } from "./indicators.js";
 import { analyze } from "./signals.js";
+import { findSignalEvents } from "./markers.js";
+import { findLevels } from "./levels.js";
+import { fetchFearGreed } from "./feargreed.js";
+import { createPicker } from "./picker.js";
+import { initAlarms, checkLivePrice } from "./alarms.js";
+import { load as loadPref, save as savePref } from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
+const INTERVAL_LABEL = { "15m": "15dk", "1h": "1sa", "4h": "4sa", "1d": "1G" };
 
 const state = {
-  symbol: "BTCUSDT",
-  interval: "1h",
+  symbol: loadPref("tredar.symbol", "BTCUSDT"),
+  interval: loadPref("tredar.interval", "1h"),
   candles: [],
+  events: new Map(), // time -> sinyal olayları (ipucu kutusu için)
+  priceLines: [],
   unsubscribe: null,
 };
 
@@ -51,7 +60,65 @@ function drawAll() {
   const bb = bollinger(closes, 20, 2);
   bbUpper.setData(toLine(c, bb.upper));
   bbLower.setData(toLine(c, bb.lower));
+  drawMarkers();
+  drawLevels();
 }
+
+// ---- Sinyal işaretleri (grafikteki oklar) ----
+function drawMarkers() {
+  const events = findSignalEvents(state.candles);
+  state.events = new Map();
+  for (const e of events) {
+    if (!state.events.has(e.time)) state.events.set(e.time, []);
+    state.events.get(e.time).push(e);
+  }
+  const show = $("showMarkers").checked;
+  candleSeries.setMarkers(show ? events.map(({ time, position, color, shape, text }) => ({ time, position, color, shape, text })) : []);
+}
+
+// Fare bir işaretin olduğu mumun üzerine gelince açıklama göster
+chart.subscribeCrosshairMove((param) => {
+  const tip = $("tooltip");
+  const events = param.time != null && param.point && $("showMarkers").checked ? state.events.get(param.time) : null;
+  if (!events) {
+    tip.hidden = true;
+    return;
+  }
+  tip.replaceChildren(...events.map((e) => {
+    const d = document.createElement("div");
+    const b = document.createElement("b");
+    b.textContent = `${e.text} · ${e.color === "#22c55e" ? "Yükseliş sinyali" : "Düşüş sinyali"}`;
+    b.style.color = e.color;
+    d.append(b, e.detail);
+    return d;
+  }));
+  tip.hidden = false;
+  const box = $("chart").getBoundingClientRect();
+  const x = Math.min(param.point.x + 16, box.width - tip.offsetWidth - 70);
+  const y = Math.min(param.point.y + 16, box.height - tip.offsetHeight - 30);
+  tip.style.left = `${Math.max(4, x)}px`;
+  tip.style.top = `${Math.max(4, y)}px`;
+});
+
+// ---- Destek / direnç çizgileri ----
+function drawLevels() {
+  state.priceLines.forEach((l) => candleSeries.removePriceLine(l));
+  state.priceLines = [];
+  if (!$("showLevels").checked) return;
+  const { supports, resistances } = findLevels(state.candles);
+  const add = (lvl, color, title) =>
+    state.priceLines.push(candleSeries.createPriceLine({
+      price: lvl.price, color, lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title,
+    }));
+  supports.forEach((l) => add(l, "#22c55e", `Destek (${l.touches}x)`));
+  resistances.forEach((l) => add(l, "#ef4444", `Direnç (${l.touches}x)`));
+}
+
+$("showMarkers").addEventListener("change", () => { drawMarkers(); savePref("tredar.markers", $("showMarkers").checked); });
+$("showLevels").addEventListener("change", () => { drawLevels(); savePref("tredar.levels", $("showLevels").checked); });
+$("showMarkers").checked = loadPref("tredar.markers", true);
+$("showLevels").checked = loadPref("tredar.levels", true);
 
 // ---- Analiz paneli ----
 function renderAnalysis() {
@@ -113,7 +180,9 @@ function renderPrice() {
   const ref = c[c.length - 1 - back].open;
   const pct = ((price - ref) / ref) * 100;
 
-  $("price").textContent = price.toLocaleString("tr-TR", { maximumFractionDigits: price < 1 ? 6 : 2 });
+  $("price").textContent = price < 1
+    ? price.toLocaleString("tr-TR", { maximumSignificantDigits: 4 })
+    : price.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
   $("change").textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% (24sa)`;
   $("change").className = `chg ${pct >= 0 ? "up" : "down"}`;
   document.title = `${$("price").textContent} · ${state.symbol} · Tredar`;
@@ -136,6 +205,7 @@ function onLiveCandle(candle, isClosed) {
     color: candle.close >= candle.open ? "rgba(34,197,94,.35)" : "rgba(239,68,68,.35)",
   });
   renderPrice();
+  checkLivePrice(state.symbol, candle.close);
 
   // Göstergeleri her tikte değil, en fazla saniyede bir yeniden hesapla
   if (isClosed) {
@@ -166,6 +236,11 @@ async function load() {
   analysisTimer = null;
   $("live").classList.remove("on");
   $("error").hidden = true;
+  $("tooltip").hidden = true;
+  picker.setLabel(state.symbol);
+  $("alarmCtx").textContent = `(${state.symbol.replace(/USDT$/, "")}, ${INTERVAL_LABEL[state.interval]})`;
+  savePref("tredar.symbol", state.symbol);
+  savePref("tredar.interval", state.interval);
 
   try {
     const candles = await fetchCandles(state.symbol, state.interval, 500);
@@ -182,17 +257,53 @@ async function load() {
   }
 }
 
-$("symbol").addEventListener("change", (e) => {
-  state.symbol = e.target.value;
-  load();
+// ---- Korku & Açgözlülük ----
+async function loadFearGreed() {
+  try {
+    const f = await fetchFearGreed();
+    const tone = f.value <= 25 ? "bull" : f.value >= 75 ? "bear" : "neutral"; // aşırı korku = fırsat olabilir, aşırı coşku = risk
+    $("fng").className = `card ${tone}`;
+    $("fngTitle").textContent = `${f.value} · ${f.label}`;
+    $("fngMark").style.left = `${f.value}%`;
+    $("fngText").textContent = f.text;
+    const d = f.value - f.yesterday;
+    $("fngDelta").textContent = d === 0 ? "dünle aynı" : `dün ${f.yesterday} (${d > 0 ? "+" : ""}${d})`;
+  } catch {
+    $("fngTitle").textContent = "Şu an alınamadı";
+  }
+}
+
+// ---- Başlat ----
+const picker = createPicker({
+  button: $("pairBtn"),
+  onSelect: (symbol) => {
+    state.symbol = symbol;
+    load();
+  },
 });
 
 $("intervals").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
-  document.querySelectorAll("#intervals button").forEach((b) => b.classList.toggle("active", b === btn));
   state.interval = btn.dataset.i;
+  syncIntervalButtons();
   load();
 });
+function syncIntervalButtons() {
+  document.querySelectorAll("#intervals button").forEach((b) => b.classList.toggle("active", b.dataset.i === state.interval));
+}
 
+initAlarms({
+  list: $("alarmList"),
+  form: $("alarmForm"),
+  getContext: () => ({
+    symbol: state.symbol,
+    interval: state.interval,
+    price: state.candles.at(-1)?.close ?? "",
+  }),
+});
+
+syncIntervalButtons();
 load();
+loadFearGreed();
+setInterval(loadFearGreed, 60 * 60 * 1000); // saatte bir yenile
