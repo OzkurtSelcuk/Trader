@@ -55,13 +55,13 @@ function requireUser(user: any) {
   return user;
 }
 
-// Profili getir; yoksa Google adından oluştur
+// Profili getir; yoksa Google adının kısaltılmış halinden oluştur ("Selçuk Özkurt" -> "Selçuk Ö.")
 async function profileOf(user: any) {
   const { data, error } = await db.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
   if (error) throw error;
   if (data) return data.nickname as string;
   const meta = user.user_metadata ?? {};
-  const nickname = core.cleanName(meta.full_name || meta.name || (user.email ?? "").split("@")[0]);
+  const nickname = core.defaultNickname(meta.full_name || meta.name);
   const { error: e2 } = await db.from("profiles").upsert({ id: user.id, nickname }, { onConflict: "id", ignoreDuplicates: true });
   if (e2) throw e2;
   return nickname;

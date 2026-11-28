@@ -19,6 +19,20 @@ export function cleanName(raw) {
   return name || "Anonim";
 }
 
+// İlk girişte kullanılacak varsayılan takma ad. Gerçek tam ad herkese açık tabloda
+// görünmesin diye kısaltılır: "Selçuk Özkurt" -> "Selçuk Ö.", "Ali Rıza Kaya" -> "Ali K.".
+// Ad yoksa rastgele bir ad verilir (e-posta kullanılmaz; kimliği ele verebilir).
+// Oyuncu sonra istediği gibi değiştirebilir.
+export function defaultNickname(fullName) {
+  const parts = String(fullName ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const last = parts[parts.length - 1];
+    return cleanName(`${parts[0]} ${last.charAt(0).toLocaleUpperCase("tr-TR")}.`);
+  }
+  if (parts.length === 1) return cleanName(parts[0]);
+  return `Oyuncu${1000 + Math.floor(Math.random() * 9000)}`;
+}
+
 // Oyun sırasında (veya bittikten sonra) adı değiştir
 export function rename(s, name) {
   s.name = cleanName(name);
