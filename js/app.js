@@ -7,6 +7,7 @@ import { fetchFearGreed } from "./feargreed.js";
 import { createPicker } from "./picker.js";
 import { initAlarms, checkLivePrice } from "./alarms.js";
 import { load as loadPref, save as savePref } from "./storage.js";
+import { initRisk } from "./risk.js";
 
 const $ = (id) => document.getElementById(id);
 const INTERVAL_LABEL = { "15m": "15dk", "1h": "1sa", "4h": "4sa", "1d": "1G" };
@@ -17,6 +18,7 @@ const state = {
   candles: [],
   events: new Map(), // time -> sinyal olayları (ipucu kutusu için)
   priceLines: [],
+  riskLines: [],
   unsubscribe: null,
 };
 
@@ -211,6 +213,7 @@ function onLiveCandle(candle, isClosed) {
   if (isClosed) {
     drawAll();
     renderAnalysis();
+    risk.update();
   } else if (!analysisTimer) {
     analysisTimer = setTimeout(() => {
       analysisTimer = null;
@@ -222,6 +225,7 @@ function onLiveCandle(candle, isClosed) {
       bbUpper.update({ time: t, value: bb.upper.at(-1) });
       bbLower.update({ time: t, value: bb.lower.at(-1) });
       renderAnalysis();
+      risk.update(); // giriş boşsa güncel fiyatı takip etsin
     }, 1000);
   }
 }
@@ -250,7 +254,11 @@ async function load() {
     resetView();
     renderPrice();
     renderAnalysis();
-    state.unsubscribe = subscribeCandles(state.symbol, state.interval, onLiveCandle);
+    // Yeni coinde eski giriş/stop fiyatları anlamsız; temizle
+    $("risk").querySelector("[name=entry]").value = "";
+    $("risk").querySelector("[name=stop]").value = "";
+    risk.update();
+    state.unsubscribe =subscribeCandles(state.symbol, state.interval, onLiveCandle);
   } catch (err) {
     $("error").textContent = `Veri alınamadı: ${err.message}`;
     $("error").hidden = false;
@@ -301,6 +309,25 @@ initAlarms({
     interval: state.interval,
     price: state.candles.at(-1)?.close ?? "",
   }),
+});
+
+// Risk hesaplayıcının giriş / stop / hedef çizgileri
+function drawRiskLines(lines) {
+  state.riskLines.forEach((l) => candleSeries.removePriceLine(l));
+  state.riskLines = [];
+  if (!lines) return;
+  const add = (price, color, title, style = LightweightCharts.LineStyle.Solid) =>
+    state.riskLines.push(candleSeries.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }));
+  add(lines.entry, "#94a3b8", "Giriş");
+  add(lines.stop, "#ef4444", "Stop");
+  add(lines.tp2, "#22c55e", "Hedef 1", LightweightCharts.LineStyle.Dotted);
+  add(lines.tp3, "#22c55e", "Hedef 2", LightweightCharts.LineStyle.Dotted);
+}
+
+const risk = initRisk({
+  root: $("risk"),
+  getContext: () => ({ candles: state.candles, symbol: state.symbol }),
+  onLines: drawRiskLines,
 });
 
 syncIntervalButtons();

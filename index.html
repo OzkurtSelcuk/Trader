@@ -23,6 +23,7 @@
       <label class="toggle"><input type="checkbox" id="showMarkers" checked /> Sinyal işaretleri</label>
       <label class="toggle"><input type="checkbox" id="showLevels" checked /> Destek/Direnç</label>
     </div>
+    <a class="game-link" href="game.html">🎮 Oyun</a>
     <div class="price">
       <span id="price">-</span>
       <span id="change" class="chg"></span>
@@ -55,6 +56,27 @@
         <div class="fng-bar"><span id="fngMark"></span></div>
         <p class="card-text" id="fngText"></p>
         <details><summary>Bu gösterge nedir?</summary><div class="card-info">Tüm kripto piyasasının genel ruh halini 0-100 arasında ölçer (volatilite, hacim, sosyal medya, Bitcoin hakimiyeti gibi verilerden). 0 aşırı korku, 100 aşırı açgözlülük demektir. Tek bir coine değil, bütün piyasaya bakar ve günde bir güncellenir.</div></details>
+      </div>
+
+      <div class="card risk" id="risk">
+        <div class="card-head"><span class="card-name">Risk Hesaplayıcı</span></div>
+        <h3>Ne kadar alayım, stopu nereye koyayım?</h3>
+        <div class="seg side" role="radiogroup" aria-label="İşlem yönü">
+          <label><input type="radio" name="side" value="long" /> Alış (Long)</label>
+          <label><input type="radio" name="side" value="short" /> Satış (Short)</label>
+        </div>
+        <div class="risk-form">
+          <label>Bakiye (USDT)<input name="balance" type="text" inputmode="decimal" /></label>
+          <label>Risk (%)<input name="riskPct" type="text" inputmode="decimal" /></label>
+          <label>Giriş fiyatı<input name="entry" type="text" inputmode="decimal" /></label>
+          <label>Stop<input name="stop" type="text" inputmode="decimal" /></label>
+        </div>
+        <div class="risk-actions">
+          <button type="button" class="use-price">Güncel fiyat + otomatik stop</button>
+          <label class="toggle"><input type="checkbox" name="show" /> Grafikte göster</label>
+        </div>
+        <div class="risk-out"></div>
+        <details><summary>Bu nasıl çalışır?</summary><div class="card-info">Önce bir işlemde bakiyenin en fazla yüzde kaçını kaybetmeyi kabul ettiğini seçersin (genelde %1). Stop, yanıldığını kabul edip çıkacağın fiyattır. Araç, stop mesafesine göre ne kadar alman gerektiğini hesaplar: stop yakınsa daha çok, uzaksa daha az alırsın. Böylece hangi coin olursa olsun, stop olduğunda hep aynı miktarı kaybedersin. Giriş ve stop boş bırakılırsa güncel fiyat ve otomatik stop (destek/direnç veya oynaklığa göre) kullanılır.</div></details>
       </div>
 
       <div class="card alarms">

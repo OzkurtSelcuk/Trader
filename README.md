@@ -13,7 +13,17 @@ ve sonucu "Aşırı alım bölgesi, geri çekilme ihtimali artıyor" gibi anlaş
 - **Otomatik destek/direnç çizgileri:** kaç kez test edildikleriyle birlikte
 - **Korku & Açgözlülük Endeksi:** tüm kripto piyasasının genel ruh hali
 - **Coin arama ve favoriler:** Binance'teki tüm USDT pariteleri, hacme göre sıralı
+- **Risk hesaplayıcı:** bakiye ve risk yüzdesine göre pozisyon büyüklüğü, otomatik stop (destek/direnç veya oynaklık), 1:2 ve 1:3 hedefler; grafikte çizgilerle gösterir
 - **Alarmlar:** fiyat seviyesi veya sinyal (RSI, MACD) için tarayıcı bildirimi ve ses. Sayfa açıkken çalışır.
+
+## 🎮 Oyun (`game.html`)
+
+Gerçek geçmiş grafiklerde sanal parayla kaldıraçlı işlem oyunu.
+
+- $10.000 sanal parayla başlanır, **5 bölüm** oynanır. Her bölümde rastgele bir coinin rastgele bir dönemi gelir ve **100 mum** ilerlenir.
+- Long / Short, 1x–50x kaldıraç, stop ve hedef. Tasfiye, işlem ücreti ve fiyat boşlukları (gap) gerçekçi şekilde hesaplanır.
+- **Hile önleme:** fiyatlar endekse çevrilir (başlangıç = 100), tarih ekseni ve coin adı gizlenir, zaman damgaları sahte değerlerle değiştirilir. Coin ve tarih bölüm sonunda açıklanır.
+- Oyun sonunda skor lider tablosuna yazılır. Şimdilik tablo bu tarayıcıda tutulur (`js/game/leaderboard.js`).
 
 ## Çalıştırma
 
@@ -44,6 +54,11 @@ Geçmiş mumlar REST ile, canlı fiyat WebSocket ile gelir.
 | `js/feargreed.js` | Korku & Açgözlülük Endeksi ([alternative.me](https://alternative.me/crypto/fear-and-greed-index/)) |
 | `js/picker.js` | Coin arama ve favoriler |
 | `js/alarms.js` | Fiyat ve sinyal alarmları |
+| `js/risk.js` | Risk hesaplayıcı (pozisyon büyüklüğü, stop, hedefler) |
+| `js/game/engine.js` | Oyun: kaldıraçlı işlem hesapları (tasfiye, stop, hedef, ücret) |
+| `js/game/data.js` | Oyun: rastgele geçmiş grafik getirme ve gizleme |
+| `js/game/leaderboard.js` | Oyun: lider tablosu |
+| `js/game/game.js` | Oyun: akış ve arayüz |
 | `js/storage.js` | Tercihleri tarayıcıda saklama |
 | `js/app.js` | Grafik ve arayüz |
 | `css/style.css` | Görünüm |

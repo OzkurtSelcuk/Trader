@@ -63,6 +63,16 @@ button, select, input { font: inherit; color: inherit; }
 
 .toggle { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; }
 
+.game-link {
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.game-link:hover { filter: brightness(1.15); }
+
 .price { margin-left: auto; display: flex; align-items: baseline; gap: 10px; }
 #price { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chg { font-weight: 600; }
@@ -172,6 +182,42 @@ aside::-webkit-scrollbar-thumb:hover { background: #4b5568; }
   border-radius: 2px;
   box-shadow: 0 0 0 2px var(--panel);
 }
+
+/* Risk hesaplayıcı */
+.risk { border-left-color: var(--accent); }
+.risk .side { margin: 8px 0; }
+.risk .side label {
+  flex: 1;
+  text-align: center;
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+  cursor: pointer;
+  margin-left: -1px;
+  font-size: 13px;
+}
+.risk .side label:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.risk .side label:last-child { border-radius: 0 6px 6px 0; }
+.risk .side input { display: none; }
+.risk .side label:has(input[value=long]:checked) { background: rgba(34,197,94,.18); border-color: var(--bull); color: var(--bull); }
+.risk .side label:has(input[value=short]:checked) { background: rgba(239,68,68,.18); border-color: var(--bear); color: var(--bear); }
+.risk-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.risk-form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.risk-form input, .risk-actions button {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: var(--text);
+  min-width: 0;
+}
+.risk-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0; }
+.risk-actions button { cursor: pointer; font-size: 12px; }
+.risk-grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; padding: 8px 0; border-top: 1px solid var(--border); }
+.risk-grid span { color: var(--muted); }
+.risk-grid b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.risk-grid small { color: var(--muted); font-weight: 400; }
+.risk-explain { font-size: 13px; color: var(--muted); margin: 4px 0 0 !important; }
+.risk-warn { font-size: 13px; color: var(--neutral); margin: 6px 0 0 !important; }
 
 /* Alarmlar */
 .alarms { border-left-color: var(--accent); }
