@@ -1,6 +1,9 @@
-// Google ile giriş (Supabase Auth). Supabase ayarlanmamışsa (js/config.js boş) devre dışıdır.
+// Google / GitHub ile giriş (Supabase Auth). Supabase ayarlanmamışsa (js/config.js boş) devre dışıdır.
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, AUTH_PROVIDERS } from "./config.js";
+
+// Giriş ekranında gösterilecek yöntemler (sırasıyla)
+export const providers = (AUTH_PROVIDERS ?? []).filter((p) => p === "google" || p === "github");
 
 export const authEnabled = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -21,11 +24,11 @@ export async function getSession() {
   return data.session;
 }
 
-// Giriş yapınca Google'dan aynı sayfaya geri dönülür
-export async function signInWithGoogle() {
+// provider: "google" | "github". Giriş yapınca aynı sayfaya geri dönülür.
+export async function signIn(provider) {
   const c = await client();
   const redirectTo = location.origin + location.pathname;
-  const { error } = await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+  const { error } = await c.auth.signInWithOAuth({ provider, options: { redirectTo } });
   if (error) throw error;
 }
 

@@ -35,7 +35,21 @@ Bu noktada site yayında, oyun misafir modda çalışır. Aşağıdaki adımlar 
 3. Proje hazır olunca **SQL Editor → New query** aç, `supabase/migrations/20261128000000_game.sql` dosyasının içeriğini yapıştır ve **Run** de.
 4. Proje adresini not al: `https://PROJE_KODUN.supabase.co`. `PROJE_KODUN` kısmı aşağıda lazım olacak.
 
-## C. Google ile giriş
+## C. Giriş yöntemleri (GitHub ve/veya Google)
+
+İkisinden birini ya da ikisini birden açabilirsin. **GitHub** 5 dakikada kurulur (test için ideal),
+**Google** daha uzun sürer ama oyuncuların neredeyse hepsinin Google hesabı vardır.
+Hangilerini açtıysan `js/config.js` içindeki `AUTH_PROVIDERS` listesine yaz (E adımı).
+
+### C0. GitHub ile giriş
+1. GitHub'da **Settings → Developer settings → OAuth Apps → New OAuth App** (doğrudan: https://github.com/settings/applications/new)
+   - Application name: `Tredar`
+   - Homepage URL: `https://ozkurtselcuk.github.io/Trader/`
+   - Authorization callback URL: `https://PROJE_KODUN.supabase.co/auth/v1/callback`
+   - **Register application** de.
+2. Açılan sayfada **Client ID**'yi kopyala. **Generate a new client secret** ile bir secret üret ve kopyala (sadece bir kez gösterilir).
+3. Supabase → **Authentication → Sign In / Providers → GitHub** → **Enable**, Client ID ve Client Secret'ı yapıştır → **Save**.
+4. Aşağıdaki **C2-2** adımını (URL Configuration) da yap.
 
 ### C1. Google Cloud tarafı
 1. https://console.cloud.google.com adresine git ve üstteki proje seçiciden **New Project** ile `Tredar` adında bir proje oluştur.
@@ -56,7 +70,7 @@ Bu noktada site yayında, oyun misafir modda çalışır. Aşağıdaki adımlar 
    - **Create** de ve çıkan **Client ID** ile **Client secret** değerlerini kopyala.
 
 ### C2. Supabase tarafı
-1. **Authentication → Sign In / Providers → Google** sayfasını aç: **Enable** et, Client ID ve Client secret'ı yapıştır, **Save** de.
+1. **Authentication → Sign In / Providers → Google** sayfasını aç: **Enable** et, Client ID ve Client secret'ı yapıştır, **Save** de. (Sadece Google kullanıyorsan.)
 2. **Authentication → URL Configuration** sayfasında:
    - **Site URL:** `https://ozkurtselcuk.github.io/Trader/game.html`
    - **Redirect URLs** listesine ekle:
@@ -97,6 +111,7 @@ Sonunda "Deployed Functions" yazmalı.
 ```js
 export const SUPABASE_URL = "https://PROJE_KODUN.supabase.co";
 export const SUPABASE_ANON_KEY = "eyJ...";   // veya "sb_publishable_..."
+export const AUTH_PROVIDERS = ["github"];    // açtığın yöntemler: ["github"], ["google"] ya da ["google", "github"]
 ```
 
 3. Değişikliği GitHub'a gönder (ya da bu iki değeri bana yaz, ben eklerim):

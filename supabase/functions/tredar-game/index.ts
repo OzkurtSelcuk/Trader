@@ -51,17 +51,21 @@ async function getUser(req: Request) {
 }
 
 function requireUser(user: any) {
-  if (!user) throw new HttpError(401, "Yarışmak için Google ile giriş yapmalısın.");
+  if (!user) throw new HttpError(401, "Yarışmak için giriş yapmalısın.");
   return user;
 }
 
-// Profili getir; yoksa Google adının kısaltılmış halinden oluştur ("Selçuk Özkurt" -> "Selçuk Ö.")
+// Profili getir; yoksa varsayılan takma ad oluştur:
+// gerçek ad varsa kısaltılmış hali ("Selçuk Özkurt" -> "Selçuk Ö."), yoksa GitHub kullanıcı adı
+// (zaten herkese açık bir takma ad), o da yoksa rastgele "OyuncuNNNN".
 async function profileOf(user: any) {
   const { data, error } = await db.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
   if (error) throw error;
   if (data) return data.nickname as string;
   const meta = user.user_metadata ?? {};
-  const nickname = core.defaultNickname(meta.full_name || meta.name);
+  const realName = meta.full_name || meta.name;
+  const handle = meta.user_name || meta.preferred_username;
+  const nickname = realName ? core.defaultNickname(realName) : handle ? core.cleanName(handle) : core.defaultNickname("");
   const { error: e2 } = await db.from("profiles").upsert({ id: user.id, nickname }, { onConflict: "id", ignoreDuplicates: true });
   if (e2) throw e2;
   return nickname;

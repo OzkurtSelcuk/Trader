@@ -27,7 +27,7 @@
     <p class="muted">Son güncelleme: 28 Kasım 2026</p>
 
     <div class="box">
-      <p><b>Kısaca:</b> Reklam, takip çerezi ve analiz aracı kullanmıyoruz. Sadece oyunda yarışmak için Google ile giriş yaparsan
+      <p><b>Kısaca:</b> Reklam, takip çerezi ve analiz aracı kullanmıyoruz. Sadece oyunda yarışmak için Google veya GitHub ile giriş yaparsan
       hesabının kimliğini, e-postanı ve takma adını saklarız. Takma adın ve skorların lider tablosunda herkese görünür.
       Hesabını istediğin an oyun sayfasındaki <b>"Hesabımı sil"</b> ile kalıcı olarak silebilirsin.</p>
     </div>
@@ -37,11 +37,11 @@
     <p>Hiçbir kişisel veri sunucumuza gönderilmez. Tercihlerin (seçtiğin coin, favoriler, alarmlar, risk ayarları, pratik oyun skorları,
     oyuncu adı) sadece <b>kendi tarayıcında</b> (localStorage) saklanır ve bize ulaşmaz. Tarayıcı verilerini temizleyerek silebilirsin.</p>
 
-    <h3>Google ile giriş yapan oyuncular (günün meydan okuması)</h3>
+    <h3>Google veya GitHub ile giriş yapan oyuncular (günün meydan okuması)</h3>
     <table>
       <tr><th>Veri</th><th>Neden</th></tr>
-      <tr><td>Google hesap kimliği ve e-posta adresi</td><td>Seni tanımak ve günde tek hak kuralını uygulamak. E-postan kimseye gösterilmez.</td></tr>
-      <tr><td>Google'daki adın</td><td>Sadece ilk girişte, <b>kısaltılmış</b> hali varsayılan takma ad olarak kullanılır (ör. "Ayşe Yılmaz" → "Ayşe Y."). Tam adın kimseye gösterilmez; sadece Google'ın giriş sırasında gönderdiği hesap bilgisi olarak giriş sisteminde (Supabase Auth) kayıtlı kalır ve hesabını silince silinir. Takma adını istediğin zaman değiştirebilirsin.</td></tr>
+      <tr><td>Google / GitHub hesap kimliği ve e-posta adresi</td><td>Seni tanımak ve günde tek hak kuralını uygulamak. E-postan kimseye gösterilmez.</td></tr>
+      <tr><td>Hesabındaki adın (ve GitHub kullanıcı adın)</td><td>Sadece ilk girişte, adının <b>kısaltılmış</b> hali varsayılan takma ad olarak kullanılır (ör. "Ayşe Yılmaz" → "Ayşe Y."); GitHub hesabında ad yoksa GitHub kullanıcı adın kullanılır. Tam adın kimseye gösterilmez; sadece Google/GitHub'ın giriş sırasında gönderdiği hesap bilgisi olarak giriş sisteminde (Supabase Auth) kayıtlı kalır ve hesabını silince silinir. Takma adını istediğin zaman değiştirebilirsin.</td></tr>
       <tr><td>Takma ad</td><td>Lider tablosunda <b>herkese açık</b> görünür.</td></tr>
       <tr><td>Oyun kayıtları ve skorlar (işlemler, bakiye, getiri, tarih)</td><td>Oyunu sunucuda yürütmek, hileyi önlemek ve lider tablolarını oluşturmak. Skorlar ve takma ad herkese açıktır.</td></tr>
     </table>
@@ -50,8 +50,8 @@
     <h2>2. Hizmet sağlayıcılar ve yurt dışına aktarım</h2>
     <p>Tredar'ı çalıştırmak için aşağıdaki hizmetler kullanılır. Bunların bir kısmının sunucuları yurt dışındadır.</p>
     <ul>
-      <li><b>Supabase</b> (veritabanı ve oyun sunucusu, Avrupa Birliği / Frankfurt): giriş yapan oyuncuların hesap ve oyun verileri burada saklanır.</li>
-      <li><b>Google</b>: "Google ile giriş" için. Giriş sırasında Google'ın kendi gizlilik politikası geçerlidir.</li>
+      <li><b>Supabase</b> (veritabanı ve oyun sunucusu, Avrupa Birliği / İrlanda): giriş yapan oyuncuların hesap ve oyun verileri burada saklanır.</li>
+      <li><b>Google</b> ve <b>GitHub</b>: "Google ile giriş" ve "GitHub ile giriş" için. Giriş sırasında ilgili servisin kendi gizlilik politikası geçerlidir.</li>
       <li><b>GitHub Pages</b>: sitenin barındırılması. GitHub, teknik erişim kayıtları (ör. IP adresi) tutabilir.</li>
       <li><b>Binance</b> ve <b>alternative.me</b>: fiyat ve endeks verileri tarayıcından doğrudan bu servislerden istenir, bu yüzden IP adresin bu servislere ulaşır. Kişisel veri göndermeyiz.</li>
       <li><b>unpkg / jsDelivr</b>: grafik ve giriş kütüphanelerinin indirilmesi.</li>

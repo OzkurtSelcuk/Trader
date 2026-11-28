@@ -3,7 +3,7 @@
 
 import { unrealized, MAINTENANCE_RATE } from "../../supabase/functions/_shared/engine.js";
 import { localBackend, remoteBackend, onlineAvailable } from "./backend.js";
-import { getSession, signInWithGoogle, signOut } from "../auth.js";
+import { getSession, signIn, signOut, providers } from "../auth.js";
 import { ema, bollinger } from "../indicators.js";
 import { analyze } from "../signals.js";
 import { load, save } from "../storage.js";
@@ -32,7 +32,7 @@ function parseNum(v) {
 
 const ui = {
   name: load("tredar.game.name", ""),
-  session: null,    // Google oturumu (giriş yapılmışsa)
+  session: null,    // giriş oturumu (Google / GitHub)
   me: null,         // sunucudaki profil + bugünkü meydan okuma durumu
   v: null,          // sunucudan/yerelden gelen son görünüm
   candles: [],      // şu ana kadar açılmış mumlar
@@ -205,7 +205,9 @@ function renderControls() {
   document.querySelectorAll(".ff button").forEach((b) => (b.disabled = off || ui.busy));
   if (ui.v) $("skipDay").title = `1 günlük mum ileri (${candlesPerDay()} mum)`;
   $("play").disabled = off;
-  $("closePos").disabled = ui.busy;
+  // Otomatik oynatma sürerken de kapatılabilir; sadece istek sıradayken tekrar tıklanamaz
+  $("closePos").disabled = !!ui.tradePending;
+  $("closePos").textContent = ui.tradePending ? "Kapatılıyor…" : "Pozisyonu kapat";
   if (!ui.v?.position) renderPreview();
 }
 
@@ -213,7 +215,8 @@ function renderPreview() {
   const m = parseNum($("margin").value);
   const lev = +$("lev").value;
   $("levLabel").textContent = `${lev}x`;
-  const off = !ui.v || ui.v.status !== "playing" || ui.busy;
+  // Otomatik oynatma sürerken de işlem açılabilir (istek sıraya alınır)
+  const off = !ui.v || ui.v.status !== "playing" || ui.tradePending;
   const disabled = !(m > 0 && m <= available() + 1e-9) || off;
   $("goLong").disabled = disabled;
   $("goShort").disabled = disabled;
@@ -303,26 +306,39 @@ function setDefaultMargin() {
 }
 
 // ---------------- İstekler ----------------
-// Aynı anda tek istek: sunucuya sırayla gider
-async function act(fn) {
-  if (ui.busy) return null;
+// İstekler sunucuya sırayla gider (aynı anda iki istek durumu bozmasın diye).
+// - Mum ilerletme istekleri: o an başka istek varsa atlanır (birikmesin).
+// - İşlem aç/kapat: SIRAYA alınır; o anki mum isteği biter bitmez, bir sonraki mumdan önce
+//   uygulanır. Böylece otomatik oynatmayı durdurmadan pozisyon açıp kapatılabilir.
+let queue = Promise.resolve();
+let pending = 0; // sırada bekleyen + çalışan istek sayısı
+
+function act(fn, { skipIfBusy = false } = {}) {
+  if (skipIfBusy && pending > 0) return Promise.resolve(null);
+  pending++;
   ui.busy = true;
   renderControls();
-  try {
-    const v = await fn();
-    applyView(v);
-    return v;
-  } catch (err) {
-    stopPlay();
-    toast("Olmadı", err.message, "down");
-    return null;
-  } finally {
-    ui.busy = false;
-    renderControls();
-  }
+  const run = async () => {
+    try {
+      const v = await fn();
+      if (v) applyView(v);
+      return v;
+    } catch (err) {
+      stopPlay();
+      toast("Olmadı", err.message, "down");
+      return null;
+    } finally {
+      pending--;
+      ui.busy = pending > 0;
+      renderControls();
+    }
+  };
+  const p = queue.then(run);
+  queue = p.catch(() => {});
+  return p;
 }
 
-const stepOnce = () => act(() => backend.step(1));
+const stepOnce = () => act(() => backend.step(1), { skipIfBusy: true });
 
 // Bir günde kaç mum var (1 saatlik: 24, 4 saatlik: 6)
 const candlesPerDay = () => (ui.v?.intervalLabel === "4 saat" ? 6 : 24);
@@ -332,19 +348,46 @@ function fastForward(kind) {
   if (!ui.v || ui.v.status !== "playing") return;
   stopPlay();
   const n = kind === "end" ? ui.v.left : kind === "day" ? candlesPerDay() : +kind;
-  act(() => backend.step(Math.min(n, ui.v.left)));
+  act(() => backend.step(Math.min(n, ui.v.left)), { skipIfBusy: true });
 }
+
+// Aç/kapat isteği sıradayken butonu "bekliyor" göster ve ikinci tıklamayı engelle
+ui.tradePending = false;
 
 function openTrade(side) {
   const margin = parseNum($("margin").value);
-  if (!(margin > 0) || margin > available() + 1e-9) return;
-  act(() => backend.open({
+  if (ui.tradePending || !(margin > 0) || margin > available() + 1e-9) return;
+  const params = {
     side,
-    margin: Math.min(margin, available()),
+    margin,
     leverage: +$("lev").value,
     slPct: parseNum($("sl").value),
     tpPct: parseNum($("tp").value),
-  }));
+  };
+  ui.tradePending = true;
+  renderControls();
+  act(async () => {
+    // Sıra gelene kadar durum değişmiş olabilir (bölüm bitti, pozisyon açıldı…)
+    if (ui.v?.status !== "playing" || ui.v.position) return null;
+    return backend.open({ ...params, margin: Math.min(params.margin, available()) });
+  }).finally(() => {
+    ui.tradePending = false;
+    renderControls();
+  });
+}
+
+function closeTrade() {
+  if (ui.tradePending || !ui.v?.position) return;
+  ui.tradePending = true;
+  renderControls();
+  act(async () => {
+    // Sıra gelene kadar stop/hedef/tasfiye ile zaten kapanmış olabilir
+    if (ui.v?.status !== "playing" || !ui.v.position) return null;
+    return backend.close();
+  }).finally(() => {
+    ui.tradePending = false;
+    renderControls();
+  });
 }
 
 // ---------------- Otomatik oynatma ----------------
@@ -354,8 +397,11 @@ async function startPlay() {
   $("play").textContent = "⏸ Durdur";
   while (ui.playing === id && ui.v?.status === "playing") {
     const t0 = Date.now();
-    const v = await stepOnce();
-    if (!v || v.events.length) break; // hata ya da işlem kapandıysa dur, kullanıcı görsün
+    // Sırada bekleyen bir aç/kapat isteği varsa önce o çalışır, mum ondan sonra ilerler
+    const v = await act(() => backend.step(1));
+    if (ui.playing !== id) break; // kullanıcı durdurdu ya da hata oldu
+    // Stop / hedef / tasfiye oldu: dur ki kullanıcı ne olduğunu görsün
+    if (v?.events?.some((e) => e.reason !== "manual")) break;
     const wait = +$("speed").value - (Date.now() - t0);
     if (wait > 0) await sleep(wait);
   }
@@ -450,7 +496,7 @@ async function showFinal(v) {
     </div>
     ${f.best && f.best.pnl > 0 ? `<p>En iyi bölümün: ${esc(f.best.symbol.replace("USDT", ""))} (${usd(f.best.pnl)})</p>` : ""}
     ${v.mode === "daily" ? `<p>Yarın yeni bir meydan okuma gelecek. Bu arada pratik oyunda kendini geliştirebilirsin.</p>` : ""}
-    ${v.mode !== "daily" && remote ? `<p class="mode">Pratik oyunlar lider tablosuna yazılmaz. ${ui.session ? "Yarışmak için günün meydan okumasını oyna." : "Google ile giriş yaparsan günün meydan okumasında herkesle yarışabilirsin."}</p>` : ""}
+    ${v.mode !== "daily" && remote ? `<p class="mode">Pratik oyunlar lider tablosuna yazılmaz. ${ui.session ? "Yarışmak için günün meydan okumasını oyna." : "Giriş yaparsan günün meydan okumasında herkesle yarışabilirsin."}</p>` : ""}
     <h3>🏆 Lider tablosu</h3>
     ${boardTabsHtml()}
     <button class="link-btn" id="renameFinal">✎ Tablodaki adını değiştir (${esc(ui.name)})</button>
@@ -633,10 +679,22 @@ async function showStart() {
   stopPlay();
   showModal(`<h2>🎮 Tredar Oyun</h2><p>Yükleniyor…</p>`);
   let meError = null;
+  let loginError = null;
   if (remote) {
-    ui.session = await getSession().catch(() => null);
-    // Google'dan dönüşte adres çubuğundaki giriş kodunu temizle
-    if (location.search.includes("code=")) history.replaceState(null, "", location.pathname);
+    // Girişten dönüşte Supabase bir hata gönderdiyse (adres çubuğunda ?error=... veya #error=...) yakala
+    const params = new URLSearchParams(location.search + "&" + location.hash.replace(/^#/, ""));
+    if (params.get("error")) loginError = params.get("error_description") || params.get("error");
+    const hadCode = params.has("code");
+    try {
+      ui.session = await getSession();
+    } catch (err) {
+      ui.session = null;
+      loginError ??= err.message;
+    }
+    if (hadCode && !ui.session) loginError ??= "Giriş kodu oturuma çevrilemedi. Girişi aynı tarayıcı penceresinde baştan dene.";
+    if (loginError) console.error("Giriş hatası:", loginError);
+    // Adres çubuğundaki giriş kodunu / hata bilgisini temizle
+    if (params.has("code") || params.has("error")) history.replaceState(null, "", location.pathname);
     if (ui.session) {
       try {
         ui.me = await remote.me();
@@ -653,9 +711,14 @@ async function showStart() {
     // Supabase ayarlı değil: sadece yerel oyun
     body = `<p class="mode">💻 Yerel mod: skorlar sadece bu tarayıcıda tutulur.</p>${guestForm()}`;
   } else if (!ui.session) {
+    const LOGIN = {
+      google: `<button class="big login google" data-provider="google"><span class="g">G</span> Google ile giriş yap</button>`,
+      github: `<button class="big login github" data-provider="github"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> GitHub ile giriş yap</button>`,
+    };
     body = `
-      <button class="big google" id="google"><span class="g">G</span> Google ile giriş yap ve yarış</button>
-      <p class="muted small center">Günün meydan okumasına katılmak ve lider tablolarına girmek için giriş gerekir.</p>
+      ${loginError ? `<p class="mode login-error">⚠ Giriş tamamlanamadı: ${esc(loginError)}</p>` : ""}
+      <div class="login-btns">${providers.map((p) => LOGIN[p]).join("")}</div>
+      <p class="muted small center">Günün meydan okumasına katılmak ve lider tablolarına girmek için giriş yap.</p>
       <details class="guest"><summary>Giriş yapmadan misafir olarak pratik yap</summary>
         <p class="muted small">Rastgele grafiklerle pratik yaparsın; skorun sadece bu tarayıcıda kalır.</p>
         ${guestForm()}
@@ -686,13 +749,15 @@ async function showStart() {
   if ($("deleteAcc")) $("deleteAcc").onclick = showDeleteAccount;
 
   if ($("guestStart")) wireGuestForm();
-  if ($("google")) $("google").onclick = async () => {
-    try {
-      await signInWithGoogle(); // Google sayfasına yönlendirir
-    } catch (err) {
-      toast("Giriş başlatılamadı", err.message, "down");
-    }
-  };
+  document.querySelectorAll("button.login").forEach((b) => {
+    b.onclick = async () => {
+      try {
+        await signIn(b.dataset.provider); // Google / GitHub sayfasına yönlendirir
+      } catch (err) {
+        toast("Giriş başlatılamadı", err.message, "down");
+      }
+    };
+  });
   if ($("logout")) $("logout").onclick = async () => {
     await signOut();
     ui.session = null;
@@ -711,7 +776,7 @@ document.querySelectorAll(".ff button").forEach((b) => (b.onclick = () => fastFo
 $("play").onclick = () => (ui.playing ? stopPlay() : startPlay());
 $("goLong").onclick = () => openTrade("long");
 $("goShort").onclick = () => openTrade("short");
-$("closePos").onclick = () => act(() => backend.close());
+$("closePos").onclick = closeTrade;
 document.querySelectorAll(".pct-btns button").forEach((b) => {
   b.onclick = () => {
     $("margin").value = (Math.floor(available() * +b.dataset.pct) / 100).toString().replace(".", ",");

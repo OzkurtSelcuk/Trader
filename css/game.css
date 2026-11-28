@@ -97,7 +97,11 @@ button.short { background: rgba(239,68,68,.15); border-color: var(--bear); color
 .modal button.danger { background: var(--bear); border-color: var(--bear); }
 .modal .footer-links { margin-top: 14px; }
 .modal .footer-links a { color: var(--muted); }
-.modal button.google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border-color: #fff; }
+.modal .mode.login-error { border-color: var(--bear); color: #fca5a5; }
+.login-btns { display: flex; flex-direction: column; gap: 8px; }
+.modal button.login { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 0; }
+.modal button.google { background: #fff; color: #1f1f1f; border-color: #fff; }
+.modal button.github { background: #24292f; color: #fff; border-color: #57606a; }
 .modal button.google .g { font-weight: 700; color: #4285f4; font-size: 18px; }
 .modal details.guest { margin: 8px 0 4px; color: var(--muted); }
 .modal details.guest summary { cursor: pointer; font-size: 13px; }
