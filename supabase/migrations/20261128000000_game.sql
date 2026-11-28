@@ -77,3 +77,13 @@ create or replace view public.daily_totals as
   group by s.user_id, p.nickname;
 -- Sadece sunucu fonksiyonu okusun (tablo fonksiyon üzerinden sunulur)
 revoke all on public.daily_totals from anon, authenticated;
+
+-- Erişim izinleri: proje oluştururken "Grant API access to new tables automatically"
+-- kapalı bırakılmış olsa bile çalışsın diye açıkça veriliyor.
+-- Oyun sunucusu (service_role) her tabloya erişir; tarayıcı (anon/authenticated) sadece skorları okur.
+-- Gizli tablolar yine de RLS ile kilitli kalır.
+grant usage on schema public to anon, authenticated, service_role;
+grant all on public.profiles, public.games, public.daily_rounds, public.scores to service_role;
+grant select on public.daily_totals to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant select on public.scores to anon, authenticated;
