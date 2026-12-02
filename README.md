@@ -1,4 +1,4 @@
-# Tredar
+# BlindTrade
 
 İndikatör bilmeyen trader'lar için sade dilde teknik analiz aracı.
 Kripto paraların grafiğini çizer, RSI, MACD, EMA, Bollinger ve hacim göstergelerini hesaplar
@@ -6,7 +6,7 @@ ve sonucu "Aşırı alım bölgesi, geri çekilme ihtimali artıyor" gibi anlaş
 
 > Yatırım tavsiyesi değildir.
 
-🌐 **Canlı:** https://ozkurtselcuk.github.io/Trader/ · 🎮 **Oyun:** https://ozkurtselcuk.github.io/Trader/oyun/
+🌐 **Canlı:** https://ozkurtselcuk.github.io/blindtrade/ · 🎮 **Oyun:** https://ozkurtselcuk.github.io/blindtrade/oyun/
 (Yayına alma ve Google girişi kurulumu: [docs/CANLIYA-ALMA.md](docs/CANLIYA-ALMA.md))
 
 ## Özellikler

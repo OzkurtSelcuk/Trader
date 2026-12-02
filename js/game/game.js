@@ -1,4 +1,4 @@
-// Tredar Oyun arayüzü. Kurallar backend'de (yerel: tarayıcıda, çevrimiçi: Supabase sunucusunda)
+// BlindTrade Oyun arayüzü. Kurallar backend'de (yerel: tarayıcıda, çevrimiçi: Supabase sunucusunda)
 // çalışır; bu dosya sadece gelen görünümü (view) çizer ve kullanıcının isteklerini iletir.
 
 import { unrealized, MAINTENANCE_RATE } from "../../supabase/functions/_shared/engine.js";
@@ -677,7 +677,7 @@ function showDeleteAccount() {
 
 async function showStart() {
   stopPlay();
-  showModal(`<h2>🎮 Tredar Oyun</h2><p>Yükleniyor…</p>`);
+  showModal(`<h2>🎮 BlindTrade Oyun</h2><p>Yükleniyor…</p>`);
   let meError = null;
   let loginError = null;
   if (remote) {
@@ -739,7 +739,7 @@ async function showStart() {
   }
 
   showModal(`
-    <h2>🎮 Tredar Oyun</h2>
+    <h2>🎮 BlindTrade Oyun</h2>
     <p>Gerçek geçmiş grafiklerde sanal parayla işlem yap. Hangi coin, hangi tarih? Bilmiyorsun, sadece grafiği okuyacaksın.</p>
     ${RULES}
     ${body}

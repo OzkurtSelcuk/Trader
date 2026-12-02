@@ -1,7 +1,7 @@
 # Canlıya alma rehberi
 
 Bu rehberin sonunda:
-- Site herkese açık bir adreste yayında olur: **https://ozkurtselcuk.github.io/Trader/**
+- Site herkese açık bir adreste yayında olur: **https://ozkurtselcuk.github.io/blindtrade/**
 - Oyuncular **Google ile giriş** yapar.
 - **Günün meydan okumasında** herkes aynı 5 grafiği oynar (kişi başı tek hak) ve **Bugün** ile **Tüm zamanlar** (günlüklerin toplam getirisi) tablolarında yarışır.
 - **Pratik** modu herkese açıktır ve tamamen tarayıcıda çalışır, sunucuya yük bindirmez.
@@ -17,11 +17,11 @@ Hepsi ücretsiz. Toplam süre yaklaşık 20-30 dakika. Adımları **sırayla** y
 
 ## A. Siteyi yayına al (GitHub Pages)
 
-1. https://github.com/OzkurtSelcuk/Trader adresinde **Settings → Pages** sayfasını aç.
+1. https://github.com/OzkurtSelcuk/blindtrade adresinde **Settings → Pages** sayfasını aç.
 2. **Source:** "Deploy from a branch". **Branch:** `main`, klasör `/ (root)`. Sonra **Save** de.
-3. 1-2 dakika bekle. Sayfanın üstünde adres görünür: `https://ozkurtselcuk.github.io/Trader/`
-   - Analiz aracı: `.../Trader/`
-   - Oyun: `.../Trader/oyun/`
+3. 1-2 dakika bekle. Sayfanın üstünde adres görünür: `https://ozkurtselcuk.github.io/blindtrade/`
+   - Analiz aracı: `.../blindtrade/`
+   - Oyun: `.../blindtrade/oyun/`
 
 Bu noktada site yayında, oyun misafir modda çalışır. Aşağıdaki adımlar giriş ve ortak tabloyu açar.
 
@@ -43,8 +43,8 @@ Hangilerini açtıysan `js/config.js` içindeki `AUTH_PROVIDERS` listesine yaz (
 
 ### C0. GitHub ile giriş
 1. GitHub'da **Settings → Developer settings → OAuth Apps → New OAuth App** (doğrudan: https://github.com/settings/applications/new)
-   - Application name: `Tredar`
-   - Homepage URL: `https://ozkurtselcuk.github.io/Trader/`
+   - Application name: `BlindTrade`
+   - Homepage URL: `https://ozkurtselcuk.github.io/blindtrade/`
    - Authorization callback URL: `https://PROJE_KODUN.supabase.co/auth/v1/callback`
    - **Register application** de.
 2. Açılan sayfada **Client ID**'yi kopyala. **Generate a new client secret** ile bir secret üret ve kopyala (sadece bir kez gösterilir).
@@ -52,12 +52,12 @@ Hangilerini açtıysan `js/config.js` içindeki `AUTH_PROVIDERS` listesine yaz (
 4. Aşağıdaki **C2-2** adımını (URL Configuration) da yap.
 
 ### C1. Google Cloud tarafı
-1. https://console.cloud.google.com adresine git ve üstteki proje seçiciden **New Project** ile `Tredar` adında bir proje oluştur.
+1. https://console.cloud.google.com adresine git ve üstteki proje seçiciden **New Project** ile `BlindTrade` adında bir proje oluştur.
 2. **APIs & Services → OAuth consent screen** (yeni arayüzde **Google Auth Platform**) sayfasını aç:
-   - App name: `Tredar`, support email: kendi e-postan
+   - App name: `BlindTrade`, support email: kendi e-postan
    - Audience: **External**
-   - Privacy policy link: `https://ozkurtselcuk.github.io/Trader/gizlilik/`
-   - Application home page: `https://ozkurtselcuk.github.io/Trader/`
+   - Privacy policy link: `https://ozkurtselcuk.github.io/blindtrade/gizlilik/`
+   - Application home page: `https://ozkurtselcuk.github.io/blindtrade/`
    - Kaydet. Sonra **Audience** bölümünde **Publish app** de.
      ⚠ Bunu yapmazsan sadece "test kullanıcısı" olarak eklediğin kişiler giriş yapabilir.
 3. **Clients → Create client** sayfasında:
@@ -72,9 +72,9 @@ Hangilerini açtıysan `js/config.js` içindeki `AUTH_PROVIDERS` listesine yaz (
 ### C2. Supabase tarafı
 1. **Authentication → Sign In / Providers → Google** sayfasını aç: **Enable** et, Client ID ve Client secret'ı yapıştır, **Save** de. (Sadece Google kullanıyorsan.)
 2. **Authentication → URL Configuration** sayfasında:
-   - **Site URL:** `https://ozkurtselcuk.github.io/Trader/oyun/`
+   - **Site URL:** `https://ozkurtselcuk.github.io/blindtrade/oyun/`
    - **Redirect URLs** listesine ekle:
-     - `https://ozkurtselcuk.github.io/Trader/**`
+     - `https://ozkurtselcuk.github.io/blindtrade/**`
      - `http://localhost:8000/**`
 
 ## D. Oyun sunucusunu yükle
@@ -126,7 +126,7 @@ git commit -m "Connect Supabase"
 git push
 ```
 
-1-2 dakika sonra `https://ozkurtselcuk.github.io/Trader/oyun/` adresinde **"Google ile giriş yap ve yarış"** butonu görünür.
+1-2 dakika sonra `https://ozkurtselcuk.github.io/blindtrade/oyun/` adresinde **"Google ile giriş yap ve yarış"** butonu görünür.
 
 ---
 

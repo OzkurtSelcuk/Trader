@@ -187,7 +187,7 @@ function renderPrice() {
     : price.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
   $("change").textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% (24sa)`;
   $("change").className = `chg ${pct >= 0 ? "up" : "down"}`;
-  document.title = `${$("price").textContent} · ${state.symbol} · Tredar`;
+  document.title = `${$("price").textContent} · ${state.symbol} · BlindTrade`;
 }
 
 // ---- Canlı güncelleme ----

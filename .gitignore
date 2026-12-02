@@ -2,3 +2,7 @@
 supabase/.temp/
 supabase/.branches/
 .env
+
+# Kişisel notlar (şifre/anahtar içerebilir) - asla GitHub'a gönderilmez
+SUPABASE-.txt
+*.secret.txt
