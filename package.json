@@ -1,0 +1,8 @@
+{
+  "name": "blindtrade",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/engine.test.mjs && node tests/core.test.mjs && node tests/daily.test.mjs"
+  }
+}

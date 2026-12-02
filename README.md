@@ -46,6 +46,20 @@ Sonra tarayıcıda http://localhost:8000 adresini aç.
 
 (`index.html`'e çift tıklayarak açmak çalışmaz; tarayıcı JS modüllerini yerel dosyadan yüklemez.)
 
+## Testler
+
+Oyun motoru, kurallar ve günün meydan okuması için 46 otomatik test vardır (Node.js gerekir, internet bağlantısı lazım: günlük testler Binance'ten gerçek veri çeker):
+
+```bash
+npm test
+```
+
+| Dosya | Neyi kontrol eder |
+|---|---|
+| `tests/engine.test.mjs` | Tasfiye, stop/hedef, fiyat boşluğu (gap), işlem ücreti |
+| `tests/core.test.mjs` | Bölüm/mum sınırları, bitmiş oyunda işlem yasağı, takma ad kısaltma |
+| `tests/daily.test.mjs` | Herkese aynı grafik, gizli değer olmadan tahmin edilemezlik |
+
 ## Veri
 
 [Binance herkese açık API](https://developers.binance.com/docs/binance-spot-api-docs): ücretsizdir ve API anahtarı gerektirmez.
